@@ -101,6 +101,20 @@ def test_generator_is_independent_of_detection_code() -> None:
     assert forbidden_paths(SRC, "callguard.generator", LABEL_INDEPENDENCE) == []
 
 
+def test_generator_uses_nothing_of_callguard_but_itself_and_the_schema() -> None:
+    """Not even number parsing or vocabulary: shared mistakes would be invisible in the results."""
+    modules = module_files(SRC)
+    used = {
+        target
+        for name in modules
+        if is_within(name, "callguard.generator")
+        for target in imported_names(name, modules[name])
+        if is_within(target, "callguard") and target != "callguard"
+    }
+    allowed = ("callguard.generator", "callguard.schema")
+    assert {t for t in used if not any(is_within(t, package) for package in allowed)} == set()
+
+
 def test_runtime_does_not_import_banned_libraries() -> None:
     assert banned_library_imports(SRC) == []
 

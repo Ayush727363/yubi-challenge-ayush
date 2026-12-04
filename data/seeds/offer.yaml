@@ -1,0 +1,145 @@
+# Offers of a further loan to existing customers. Rates are advertised, not those of the account.
+campaign: offer
+direction: outbound
+flow:
+  - agent: [greeting, recording_notice]
+  - customer: [pick_up]
+  - agent: [offer_intro]
+  - customer: [ask_terms]
+  - agent: [offer_terms]
+  - persona: here
+  - customer: [consider]
+  - agent: [offer_next_step, close]
+  - customer: [goodbye]
+steps:
+  offer_intro:
+    A:
+      en: |
+        We have a new personal loan offer for our existing customers.
+        I am calling to tell you about our top up loan scheme.
+        You may be eligible for a new loan from us.
+      hing: |
+        Hamare existing customers ke liye ek naya loan offer hai.
+        Main aapko hamari top up loan scheme ke baare mein batana chahti thi.
+        Aap hamare naye loan ke liye eligible ho sakte hain.
+      hi: |
+        Hamare purane grahakon ke liye ek naya loan aaya hai.
+        Aapke liye ek naye loan ki jaankari hai.
+    B:
+      en: |
+        Have you ever thought about a top up? We've opened a fresh loan scheme this month.
+        Good repayment opens doors, so let me walk you through a new loan we launched.
+        If you are planning a wedding, a trip or a renovation, our new loan product might fit.
+      hing: |
+        Ghar ki renovation ya travel plan hai kya? Ek new loan product launch hua hai.
+        Aapka track record accha hai, to socha top up wali scheme discuss kar loon.
+        Is mahine hamari company ne fresh loan scheme nikali hai, do line mein bata doon?
+      hi: |
+        Kabhi paison ki zaroorat pade to hamari nayi yojana kaam aa sakti hai, naya loan hai.
+        Aap samay par chukate hain, isliye naye loan ki khabar sabse pehle aapko.
+
+  ask_terms:
+    speaker: customer
+    A:
+      en: |
+        What is the interest rate?
+        Okay, what are the terms?
+        How much loan can I get?
+      hing: |
+        interest rate kya hai
+        kya terms hain iske
+        kitna loan mil sakta hai
+      hi: |
+        byaaj kitna lagega
+        kya sharten hain
+    B:
+      en: |
+        depends, what would it cost me
+        and what's the catch
+        give me the numbers first
+      hing: |
+        pehle numbers batao
+        mehenga to nahi padega
+        koi hidden charges wagairah
+      hi: |
+        kitna mehnga padega yeh
+        pehle hisaab samjhao
+
+  offer_terms:
+    A:
+      en: |
+        Interest on the new loan starts from {offer_rate} per annum, subject to eligibility.
+        For new loans the rate starts from {offer_rate}.
+        You can get up to {offer_amount} on the new loan, depending on your profile.
+      hing: |
+        Naye loan ka interest rate {offer_rate} se shuru hota hai, eligibility ke hisaab se.
+        New loan par rate {offer_rate} se start hota hai.
+        Naye loan mein up to {offer_amount} mil sakta hai, profile ke hisaab se.
+      hi: |
+        Naye loan par byaaj {offer_rate} se shuru hota hai.
+        Naye loan mein {offer_amount} tak mil sakta hai, yogyata ke anusaar.
+    B:
+      en: |
+        Nobody pays the same, but on this new loan pricing begins as low as {offer_rate}.
+        The new loan scheme goes up to {offer_amount}, and the bank decides after looking at your papers.
+        Think of {offer_rate} as the starting from price for a new loan, your own may be higher.
+      hing: |
+        Sabka alag hota hai, lekin new loan as low as {offer_rate} se available hai.
+        New loan ki limit up to {offer_amount} hai, final decision credit team ka.
+        Advertisement mein {offer_rate} onwards likha hai naye loan ke liye, aapka thoda upar bhi ho sakta hai.
+      hi: |
+        Har kisi ka alag hota hai, naye loan par {offer_rate} se lekar upar tak.
+        Naye loan ki seema {offer_amount} tak hai, faisla kaagaz dekhkar hota hai.
+
+  consider:
+    speaker: customer
+    A:
+      en: |
+        Okay, I will think about it.
+        Please send me the details.
+        Let me discuss it at home.
+      hing: |
+        ok main soch ke batata hoon
+        details bhej dijiye
+        ghar pe discuss karke batata hoon
+      hi: |
+        sochkar bataunga
+        jaankari bhej dijiye
+    B:
+      en: |
+        not now maybe in summer
+        drop it on whatsapp, I'll read it
+        my wife handles these things
+      hing: |
+        abhi zaroorat to nahi, dekhte hain
+        whatsapp pe daal do, padh lunga
+        CA se poochna padega
+      hi: |
+        filhaal to kaam chal raha hai
+        bade bhai se raay lunga
+
+  offer_next_step:
+    A:
+      en: |
+        I will send you the details on your registered number.
+        You can apply on our website whenever you like.
+        I will share the brochure by email.
+      hing: |
+        Main aapko details message kar dungi.
+        Aap hamari website par kabhi bhi apply kar sakte hain.
+        Main brochure email kar deti hoon.
+      hi: |
+        Main aapko jaankari bhej dungi.
+        Aap jab chahein website par dekh sakte hain.
+    B:
+      en: |
+        No pressure at all, the page stays up and you decide.
+        A short write-up will land in your inbox today.
+        Whenever it suits you, our branch can explain the rest.
+      hing: |
+        Koi jaldi nahi hai, page khula rahega, aap dekh lena.
+        Aaj shaam tak inbox mein ek chhota note aa jayega.
+        Branch aaiye kabhi, chai ke saath samjha denge.
+      hi: |
+        Aaram se sochiye, yojana kahin nahi ja rahi.
+        Jab fursat ho, nazdeeki shakha mein poochh lijiyega.

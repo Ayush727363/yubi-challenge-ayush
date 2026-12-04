@@ -214,3 +214,27 @@ Claude Code appends entries whenever a bug it introduced is caught (by tests, by
 - Fix + commit: line break restored (commit "p4: close invariants phase").
 - Guard added so it can't recur: none automatic; a commit that touches Dockerfile, Makefile or scripts is preceded by
   `make test` and `make run`, and their exit codes are checked, not only the last line of output.
+
+### AIA-17: Generated calls with doubtful labels
+- When / phase: P5, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: two kinds of calls whose labels were incomplete or arguable. "I waive your late fee of 1,750" for a
+  fee of 750 was labelled only as an unauthorised promise, although it also states a wrong fee. And RBI-GRV-001 was
+  labelled in calls in which the agent says "I will register your complaint and connect you to an officer".
+- How it was caught: auditing the train split and reading the disagreements of every rule (94 false alarms for
+  SAFE-FACT-002 fell to 35 after the fix).
+- Root cause: an edit was judged by the rule it was written for, not against all other rules.
+- Fix + commit: too high waivers use the true fee and change what is allowed; the grievance contact is removed only in calls
+  without a complaint (commit "p5: call generator, labels and splits").
+- Guard added so it can't recur: none automatic. Labels are a question of meaning; the review of disagreements is repeated
+  whenever the seeds change. Where the label was right and the detector wrong, the gap is listed in PLAN P6.
+
+### AIA-18: A repeated step in a seed file was silently dropped
+- When / phase: P5, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: a seed loader that checked for steps defined in two files, but used plain PyYAML, which keeps only the
+  last of two equal keys within one file. The policy loader had been protected against exactly this in P3.
+- How it was caught: `test_mistakes_in_seed_files_are_found`.
+- Root cause: a known trap was not carried over to the second place where YAML is read.
+- Fix + commit: the seed loader refuses repeated keys (commit "p5: call generator, labels and splits").
+- Guard added so it can't recur: that test.

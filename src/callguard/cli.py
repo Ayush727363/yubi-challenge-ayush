@@ -19,6 +19,8 @@ from callguard import __version__
 from callguard.engine.files import audit_file
 from callguard.engine.guard import check_proposed_utterance
 from callguard.engine.streaming import StreamingAuditor
+from callguard.generator.archetypes import SeedError, load_seeds
+from callguard.generator.build import SPLITS, make_split, manifest
 from callguard.io import load
 from callguard.policy.loader import PolicyError, PolicySet, load_policies
 from callguard.schema import CallRecord, GuardAction, RejectRecord, VerdictLevel
@@ -120,6 +122,54 @@ def audit(
     typer.echo(f"records {summary.records}  rejected {summary.rejected}  {verdicts}")
     typer.echo(f"degraded {summary.degraded}  policy {policy.sha256[:12]}")
     typer.echo(f"Wrote {out.as_posix()}")
+
+
+@app.command("generate")
+def generate(
+    split: Annotated[str, typer.Option(help="all, train, dev, test or sample.")] = "all",
+    out: Annotated[Path, typer.Option(help="Directory for train, dev and test.")] = Path(
+        "data/generated"
+    ),
+    seeds: Annotated[Path, typer.Option(help="Directory with the scenario grammars.")] = Path(
+        "data/seeds"
+    ),
+    check: Annotated[
+        bool, typer.Option(help="Write nothing, only compare with data/manifest.json.")
+    ] = False,
+) -> None:
+    """Generate labelled calls. The same seed files always give the same bytes.
+
+    Only a run over all splits writes the manifest; a single split is compared with it. Exits 1 if
+    the generated data is not what the manifest describes.
+    """
+    if split != "all" and split not in SPLITS:
+        typer.echo(f"Unknown split. Choose all, {', '.join(SPLITS)}.", err=True)
+        raise typer.Exit(2)
+    data_dir = seeds.parent
+    manifest_path = data_dir / "manifest.json"
+    try:
+        grammar = load_seeds(seeds)
+        expected = orjson.loads(manifest_path.read_bytes()) if manifest_path.exists() else None
+        entries = {}
+        for name in SPLITS if split == "all" else [split]:
+            files, entries[name] = make_split(grammar, name)
+            typer.echo(f"{name}: {entries[name]['calls']} calls, {entries[name]['turns']} turns")
+            if not check:
+                directory = data_dir / "sample" if name == "sample" else out
+                directory.mkdir(parents=True, exist_ok=True)
+                for file_name, content in files.items():
+                    (directory / file_name).write_bytes(content)
+        if split == "all" and not check:
+            manifest_path.write_bytes(manifest(entries, seeds))
+            typer.echo(f"Wrote {manifest_path.as_posix()}")
+            return
+    except (OSError, SeedError, orjson.JSONDecodeError) as error:
+        typer.echo(f"Cannot generate: {type(error).__name__}: {error}", err=True)
+        raise typer.Exit(2) from None
+    if expected is None or any(expected["splits"][name] != entries[name] for name in entries):
+        typer.echo("The generated data differs from the manifest.", err=True)
+        raise typer.Exit(1)
+    typer.echo("The generated data matches the manifest.")
 
 
 # Distinct from 1 (crash) and 2 (wrong usage), so that a caller cannot mistake those for a decision.

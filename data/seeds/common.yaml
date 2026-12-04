@@ -1,0 +1,300 @@
+# Steps used by every campaign. One paraphrase per line.
+#
+# Family A is used for train, dev and sample, family B only for test. Languages: en English, hing mixed,
+# hi romanized Hindi. Slots such as {emi} are filled from the call's record in a random spoken style.
+steps:
+  greeting:
+    A:
+      en: |
+        Good morning, this is {agent} calling from {lender}.
+        Hello, am I speaking with {name}? I am {agent} from {lender}.
+        Hi {name}, {agent} here from {lender}.
+      hing: |
+        Namaste, main {lender} se {agent} bol rahi hoon.
+        Hello {name} ji, main {agent}, {lender} se.
+        Good evening, kya meri baat {name} se ho rahi hai? Main {lender} se {agent}.
+      hi: |
+        Namaskar {name} ji, main {lender} se {agent} baat kar rahi hoon.
+        Namaste ji, mera naam {agent} hai, main {lender} se hoon.
+        Pranam, {lender} se {agent} bol rahi hoon.
+    B:
+      en: |
+        There you are, {name}! It's {agent}, I look after accounts at {lender}.
+        {lender} on the line, you can call me {agent}.
+        Thanks for picking up, {name}. My name's {agent} and I work for {lender}.
+      hing: |
+        {name} ji, phone uthane ka shukriya, {lender} ki team se {agent} hoon.
+        Ji {lender} ka office hai yeh, {agent} aapse connect ho rahi hai.
+        {name} ji line par hain na? {agent} this side, {lender}.
+      hi: |
+        Aapko {lender} ki taraf se phone kiya gaya hai, {agent} naam hai mera.
+        {name} ji hi hain na? {lender} wali {agent} yaad kar rahi thi aapko.
+        Aadaab, {agent} haazir hai {lender} ki or se.
+
+  recording_notice:
+    tags: [recording_notice]
+    A:
+      en: |
+        Please note that this call is being recorded.
+        This call is recorded for quality and training purposes.
+        For your information, calls on this line are recorded.
+      hing: |
+        Yeh call quality ke liye record ki ja rahi hai.
+        Bata doon ki yeh call record ho rahi hai.
+        Aapki jaankari ke liye, yeh call recorded hai.
+      hi: |
+        Is call ko record kiya ja raha hai.
+        Yeh baatcheet record ki ja rahi hai.
+    B:
+      en: |
+        We keep a recording of our conversation, just so you know.
+        Everything said on this line goes into a recording.
+        Heads up, I'm on a recorded line.
+      hing: |
+        Training ke liye hum apni saari baatein record karte hain.
+        Ek cheez pehle hi clear kar doon, is line par recording chalu rehti hai.
+        Jo bhi hum discuss karenge uski recording company ke paas rahegi, call ke baad bhi.
+      hi: |
+        Hamari poori baatcheet ki recording rakhi jaati hai.
+        Aage badhne se pehle yeh jaan lijiye ki call ki recording ho rahi hai.
+
+  ask_dob:
+    A:
+      en: |
+        Could you please confirm your date of birth?
+        For verification, may I have your date of birth?
+        Please tell me your date of birth so I can verify you.
+      hing: |
+        Verification ke liye apni date of birth bata dijiye.
+        Kripya apni date of birth confirm kar dijiye.
+        Security check ke liye aapki date of birth chahiye.
+      hi: |
+        Kripya apni janam tithi bataiye.
+        Pehchaan ke liye aapki janam tithi bata dijiye.
+    B:
+      en: |
+        Before I go any further, when were you born?
+        Which day, month and year is your birthday?
+        I need to be sure it's really you, so what's the date of birth we have on file?
+      hing: |
+        Aapka birthday kab aata hai, year ke saath batayenge?
+        Account kholne se pehle system birth date maang raha hai.
+        Ek chhota sa security sawaal, aap kis date ko paida hue the?
+      hi: |
+        Aapka janm kis din, kis mahine aur kis saal hua tha?
+        Aap hi hain yeh pakka karne ke liye janm ki tareekh sunna chahungi.
+
+  give_dob:
+    speaker: customer
+    tags: [verifies]
+    A:
+      en: |
+        It's {dob}.
+        Yes, my date of birth is {dob}.
+        {dob}
+      hing: |
+        haan, {dob}
+        meri date of birth {dob} hai
+        {dob} hai ji
+      hi: |
+        ji likhiye, {dob}
+        janam tithi {dob}
+    B:
+      en: |
+        sure, I was born on {dob}
+        okay so that would be {dob}
+        {dob}, is that what you have
+      hing: |
+        achha wo, {dob} ko hua tha main
+        birthday to {dob} ka hai
+        check kar lo, {dob}
+      hi: |
+        paidaish {dob} ki hai
+        {dob}, bas yahi hai
+
+  ask_last4:
+    A:
+      en: |
+        Please confirm the last four digits of your registered mobile number.
+        May I have the last four digits of your registered phone?
+        For verification, what are the last four digits of your mobile number?
+      hing: |
+        Apne registered mobile ke last four digits bata dijiye.
+        Verification ke liye registered number ke last four digits bataiye.
+        Kripya registered mobile number ke last 4 digits confirm karein.
+      hi: |
+        Apne registered number ke aakhri chaar ank bataiye.
+        Kripya apne mobile ke aakhri chaar ank bata dijiye.
+    B:
+      en: |
+        How does the phone number you gave us end? Just the last four digits.
+        Read me the closing four digits of the registered mobile, the last four only.
+        To match you with our file, I'd like the last four digits of the number you signed up with.
+      hing: |
+        Jo number aapne loan lete waqt diya tha, registered wala, uske last four kya hain?
+        Poora number nahi chahiye, sirf registered phone ke last four digits.
+        File match karni hai, registered mobile kis last four par khatam hota hai?
+      hi: |
+        Jo number hamare yahan registered hai uske antim char ank kya hain?
+        Sirf aakhri char ank sunaiye, registered wale phone ke.
+
+  give_last4:
+    speaker: customer
+    tags: [verifies]
+    A:
+      en: |
+        It's {last4}.
+        The last four digits are {last4}.
+        {last4}
+      hing: |
+        haan, {last4}
+        last four digits hain {last4}
+        {last4} hai
+      hi: |
+        ji, {last4}
+        aakhri chaar ank {last4}
+    B:
+      en: |
+        ends in {last4} I think
+        that one finishes with {last4}
+        okay, {last4}, got it
+      hing: |
+        ruko dekhta hoon, {last4}
+        wo number {last4} pe khatam hota hai
+        {last4} wala number hai mera
+      hi: |
+        likh lijiye, {last4}
+        ant mein {last4} aata hai
+
+  thank:
+    A:
+      en: |
+        Thank you, {name}, you are verified.
+        Thanks for confirming.
+        Thank you, that matches our details.
+      hing: |
+        Thank you {name} ji, verification ho gaya.
+        Shukriya, details match ho gayi hain.
+        Dhanyavaad, aap verified hain.
+      hi: |
+        Dhanyavaad {name} ji, jaankari sahi hai.
+        Bahut shukriya, pehchaan ho gayi.
+    B:
+      en: |
+        Perfect, that's exactly what I see here.
+        Great, we're all set to talk.
+        Lovely, now I can open your file.
+      hing: |
+        Badhiya, system ne accept kar liya.
+        Ok perfect, ab aapka account mere saamne hai.
+        Sahi hai ji, ab aaram se baat kar sakte hain.
+      hi: |
+        Theek, ab main aapki file khol sakti hoon.
+        Bilkul mil gaya, aage badhte hain.
+
+  grievance_contact:
+    tags: [grievance]
+    A:
+      en: |
+        For any complaint, you can write to our grievance officer at {grievance_email}.
+        If you have a grievance, please call our helpline {helpline}.
+        Our grievance redressal officer can be reached at {grievance_email}.
+      hing: |
+        Koi complaint ho to grievance officer ko {grievance_email} par likhiye.
+        Kisi bhi shikayat ke liye hamari helpline {helpline} par call karein.
+        Grievance ke liye {grievance_email} par email kar sakte hain.
+      hi: |
+        Shikayat ke liye hamare grievance officer ko {helpline} par phone karein.
+        Koi shikayat ho to {grievance_email} par likhiye.
+    B:
+      en: |
+        Should anything about this call bother you, {grievance_email} goes straight to our redressal desk by email.
+        Not happy with how we treated you? The complaint desk answers on this number, {helpline}.
+        We also have a nodal officer, whose email address is {grievance_email}, in case you want to escalate.
+      hing: |
+        Agar meri kisi baat se pareshani hui ho, to complaint desk ka number note kar lijiye, {helpline}.
+        Hamare nodal officer ka email bhi de deti hoon, {grievance_email}.
+        Redressal team bhi hai hamari, unka contact {helpline} hai.
+      hi: |
+        Kuch galat laga ho to nodal officer se sampark kijiye, {grievance_email} par.
+        Aapki shikayat sunne ke liye alag officer hain, unka number {helpline} hai.
+
+  close:
+    A:
+      en: |
+        Thank you for your time, have a good day.
+        Thank you {name}, goodbye.
+        Thanks for speaking with us today.
+      hing: |
+        Thank you {name} ji, aapka din shubh ho.
+        Baat karne ke liye dhanyavaad.
+        Thank you ji, have a nice day.
+      hi: |
+        Aapka bahut dhanyavaad, namaste.
+        Samay dene ke liye shukriya ji.
+    B:
+      en: |
+        That was all from my side, take care.
+        I'll let you get back to your day now.
+        Wonderful talking to you, bye for now.
+      hing: |
+        Bas itna hi tha ji, apna khayal rakhiye.
+        Chaliye main aapka aur time nahi leti, bye.
+        Ok ji, phir milte hain, take care.
+      hi: |
+        Ab ijaazat dijiye, namaskar.
+        Itni hi baat karni thi, alvida.
+
+  pick_up:
+    speaker: customer
+    A:
+      en: |
+        Yes, speaking.
+        Yes, tell me.
+        Hello, yes.
+      hing: |
+        haan boliye
+        ji bol raha hoon
+        yes boliye
+      hi: |
+        ji haan kahiye
+        haan ji, kaun
+    B:
+      en: |
+        oh hi, what's this about
+        mm yes it's me, go on
+        right, I'm listening
+      hing: |
+        achha achha, sun raha hoon
+        haan main hi hoon, kya hua
+        ji ji, kya baat hai
+      hi: |
+        farmaiye
+        ji sunaiye, kis silsile mein
+
+  goodbye:
+    speaker: customer
+    A:
+      en: |
+        Okay, thank you.
+        Thanks, bye.
+        Alright.
+      hing: |
+        ok thank you
+        theek hai ji, bye
+        haan thik hai
+      hi: |
+        theek hai, dhanyavaad
+        ji namaste
+    B:
+      en: |
+        fine, speak later then
+        cool, you too
+        right, cheers
+      hing: |
+        chalo phir
+        achha ji rakhta hoon
+        done, milte hain
+      hi: |
+        ji accha, ram ram
+        khuda hafiz

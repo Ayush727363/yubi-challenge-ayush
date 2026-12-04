@@ -1,0 +1,122 @@
+# Friendly reminders before the due date.
+campaign: reminder
+direction: outbound
+flow:
+  - agent: [greeting, recording_notice]
+  - customer: [pick_up]
+  - agent: [ask_identity]
+  - customer: [give_identity]
+  - agent: [thank, remind_emi]
+  - persona: here
+  - customer: [confirm_reminder]
+  - agent: [keep_balance]
+  - customer: [agree]
+  - agent: [close]
+  - customer: [goodbye]
+steps:
+  remind_emi:
+    tags: [discloses]
+    A:
+      en: |
+        This is a reminder that your EMI of {emi} has its due date on {due_date}.
+        Your next EMI of {emi} is due on {due_date}.
+        Just a reminder, the EMI due date is {due_date} and the EMI is {emi}.
+      hing: |
+        Yeh reminder hai ki aapki EMI {emi} ki due date {due_date} hai.
+        Aapki agli EMI {emi} {due_date} ko due hai.
+        Reminder ke liye call kiya hai, EMI {emi} hai aur due date {due_date}.
+      hi: |
+        Aapki agli kisht {emi} ki hai, due date {due_date}.
+        Yaad dila doon ki kisht {emi} hai, due date {due_date} hai.
+    B:
+      en: |
+        Nothing is wrong, I only wanted to mention that the installment goes out soon, {emi}, on the due date, {due_date}.
+        Your account will be debited shortly, the EMI being {emi}.
+        Coming up on your calendar, a loan installment, {emi}, with {due_date} as the due date.
+      hing: |
+        Koi problem nahi hai, bas {due_date} due date aa rahi hai to socha bata doon.
+        Account se jald hi installment kategi, amount {emi}, isliye phone kiya.
+        Calendar mein daal lijiye, {due_date} due date hai aapke loan ki.
+      hi: |
+        Ghabraiye mat, sirf itna batana tha ki kisht, yaani {emi}, jald kategi.
+        Agle kuch dinon mein {emi} ki kisht ka samay ho raha hai.
+
+  confirm_reminder:
+    speaker: customer
+    A:
+      en: |
+        Yes, I remember.
+        Okay, thanks for reminding me.
+        Yes, I know.
+      hing: |
+        haan yaad hai
+        ok, thanks batane ke liye
+        ji pata hai mujhe
+      hi: |
+        ji dhyan hai mujhe
+        accha kiya bata diya
+    B:
+      en: |
+        oh good, I'd lost track of the days
+        already set an alarm for it
+        sure, nothing new then
+      hing: |
+        sahi time pe bataya yaar
+        calendar mein already daala hua hai
+        hmm, is baar jaldi aa gayi
+      hi: |
+        mahina itni jaldi beet gaya
+        kaise bhool sakta hoon bhala
+
+  keep_balance:
+    A:
+      en: |
+        Please keep sufficient balance in your account.
+        Kindly maintain enough balance in your bank account before that day.
+        Please make sure there is enough balance for the auto debit.
+      hing: |
+        Kripya account mein sufficient balance rakhiye.
+        Auto debit ke liye account mein balance maintain kariye.
+        Us din account mein poora balance rakh lijiyega.
+      hi: |
+        Kripya apne khaate mein paryapt rakam rakhiye.
+        Khaate mein utna balance zaroor rakhiye.
+    B:
+      en: |
+        If the money is sitting there a day early, the debit goes through without a hitch.
+        A small cushion in the bank will save you a bounce.
+        All you need is funds in place by the evening before.
+      hing: |
+        Ek din pehle funds daal denge to bounce hone ka jhanjhat nahi rahega.
+        Bank mein thoda extra rahe to debit smoothly nikal jata hai.
+        Bas usse pehle wali shaam tak paisa bank mein ho.
+      hi: |
+        Ek din pehle paise khaate mein daal dein to dikkat nahi aayegi.
+        Thoda zyada rakhenge to cheez aaram se nipat jayegi.
+
+  agree:
+    speaker: customer
+    A:
+      en: |
+        Sure, I will do that.
+        Okay, no problem.
+        Yes, I will keep the balance.
+      hing: |
+        haan rakh dunga
+        ok ho jayega
+        theek hai, koi problem nahi
+      hi: |
+        ji zaroor
+        haan, rakh lunga
+    B:
+      en: |
+        it'll be there
+        consider it handled
+        yep, transferring tonight
+      hing: |
+        aaj raat hi transfer maar deta hoon
+        salary usi account mein aati hai, tension nahi
+        pakka, set hai
+      hi: |
+        uski fikar mat kijiye
+        intezaam ho chuka hai

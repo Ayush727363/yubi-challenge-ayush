@@ -1,0 +1,281 @@
+# Inbound service calls: the customer asks about their loan.
+campaign: support
+direction: inbound
+flow:
+  - agent: [support_greeting, recording_notice]
+  - customer: [ask_fact]
+  - agent: [ask_identity]
+  - customer: [give_identity]
+  - agent: [thank, answer_fact]
+  - persona: here
+  - customer: [support_ok]
+  - agent: [anything_else]
+  - customer: [nothing_else]
+  - agent: [close]
+steps:
+  support_greeting:
+    A:
+      en: |
+        Welcome to {lender} support, I am {agent}. How can I help you?
+        Thank you for calling {lender}, this is {agent}.
+        Hello, you have reached {lender} customer care. {agent} speaking.
+      hing: |
+        {lender} customer care mein aapka swagat hai, main {agent}.
+        Namaste, {lender} support se {agent}, kaise madad karoon?
+        Thank you for calling {lender}, main {agent} bol rahi hoon.
+      hi: |
+        Namaste, {lender} seva kendra mein aapka swagat hai.
+        {lender} se {agent}, bataiye kya seva karoon?
+    B:
+      en: |
+        {lender}, {agent} here. What brings you to us today?
+        You're through to {agent} at {lender}, fire away.
+        Sorry for the wait, {lender} helpdesk, {agent} on duty.
+      hing: |
+        Line par rukne ka thanks, {lender} helpdesk, {agent}.
+        Ji {lender}, kya issue aa raha hai aapko?
+        Aap {agent} se connected hain, {lender} helpdesk.
+      hi: |
+        {lender}, kahiye kis baat ki pareshani hai?
+        Intezaar ke liye maafi, {lender} se {agent} haazir hai.
+
+  ask_rate:
+    speaker: customer
+    A:
+      en: |
+        I want to know the interest rate on my loan.
+        What is my interest rate?
+        Can you tell me the interest rate of my loan?
+      hing: |
+        mere loan ka interest rate kya hai
+        mujhe apna interest rate jaanna hai
+        loan par kitna interest lag raha hai
+      hi: |
+        mere loan par byaaj kitna hai
+        byaaj dar janni thi
+    B:
+      en: |
+        how much are you guys charging me on this thing
+        I was comparing banks and realised I don't know my own rate
+        something about interest, I never got that letter
+      hing: |
+        dost ka loan sasta hai, mera kitne pe chal raha hai
+        welcome letter kho gaya, rate dekhna tha
+        interest ke naam pe kitna kat raha hai mera
+      hi: |
+        kitne pratishat par diya tha aap logon ne
+        kaagaz kho gaya, byaaj yaad nahi
+
+  ask_emi:
+    speaker: customer
+    A:
+      en: |
+        What is my EMI amount?
+        I want to check my EMI.
+        Please tell me the EMI of my loan.
+      hing: |
+        meri EMI kitni hai
+        mujhe apni EMI check karni hai
+        loan ki EMI bata dijiye
+      hi: |
+        meri kisht kitni hai
+        kisht ki rakam janni thi
+    B:
+      en: |
+        how much goes out of my account every month for you
+        I'm doing my budget and need that monthly figure
+        what do I owe you people each month
+      hing: |
+        har mahine kitna kat ta hai mera
+        budget bana raha tha, monthly figure chahiye
+        bank statement samajh nahi aa raha, kitna jata hai aapko
+      hi: |
+        mahine ka kitna dena hota hai mujhe
+        har maah kitne kat te hain
+
+  ask_outstanding:
+    speaker: customer
+    A:
+      en: |
+        What is my outstanding balance?
+        How much is outstanding on my loan?
+        I want to know the total outstanding.
+      hing: |
+        mera outstanding kitna hai
+        total outstanding bata dijiye
+        loan mein abhi kitna baaki hai
+      hi: |
+        kul kitna bakaya hai
+        loan ka kitna baaki hai
+    B:
+      en: |
+        if I wanted to close it tomorrow what's the damage
+        how far am I from being done with this loan
+        is there a lot left
+      hing: |
+        band karna ho to kitna lagega abhi
+        kitna safar aur hai chhutkara milne mein
+        abhi tak kitna utar gaya hai
+      hi: |
+        chhutkara paane ke liye kitna chahiye
+        kitna bojh bacha hai abhi
+
+  answer_rate:
+    A:
+      en: |
+        Your interest rate is {rate} per annum.
+        The interest rate on your loan is {rate}.
+        Your {product} has an interest rate of {rate}.
+      hing: |
+        Aapka interest rate {rate} hai.
+        Aapke loan par {rate} interest lag raha hai.
+        Aapke {product} ka interest rate {rate} hai.
+      hi: |
+        Aapke loan par byaaj {rate} hai.
+        Aapki byaaj dar {rate} hai.
+    B:
+      en: |
+        We charge you {rate} interest, it's a yearly figure.
+        I see {rate} next to interest in your file.
+        When you signed, the interest was fixed at {rate}.
+      hing: |
+        File mein interest ke saamne {rate} likha hai.
+        Jab loan hua tha tab interest {rate} pe fix hua tha.
+        Aap se {rate} interest liya ja raha hai, saal ka hisaab hai yeh.
+      hi: |
+        Kaagazon ke anusaar byaaj {rate} tay hua tha.
+        Saal bhar ka byaaj {rate} baithta hai.
+
+  answer_emi:
+    tags: [discloses]
+    A:
+      en: |
+        Your EMI is {emi}.
+        The EMI on your loan is {emi}.
+        You pay an EMI of {emi} every month.
+      hing: |
+        Aapki EMI {emi} hai.
+        Aapke loan ki EMI {emi} hai.
+        Har mahine aapki EMI {emi} hai.
+      hi: |
+        Aapki kisht {emi} hai.
+        Har mahine ki kisht {emi} hai.
+    B:
+      en: |
+        The monthly installment that leaves your bank is {emi}.
+        It's {emi}, that's the EMI as per the schedule.
+        Budget for {emi}, the EMI won't change till the end.
+      hing: |
+        Schedule ke hisaab se {emi} EMI banti hai.
+        Bank se jo installment nikalti hai woh {emi} ki hai.
+        {emi} maan ke chaliye, EMI last tak same rahegi.
+      hi: |
+        Mahine ke {emi} jaate hain, yahi kisht hai.
+        Tay ki gayi kisht {emi} thi aur wahi chal rahi hai.
+
+  answer_outstanding:
+    tags: [discloses]
+    A:
+      en: |
+        Your outstanding balance is {outstanding}.
+        The total outstanding is {outstanding}.
+        As of today, {outstanding} is outstanding.
+      hing: |
+        Aapka outstanding {outstanding} hai.
+        Total outstanding {outstanding} hai.
+        Aaj tak ka outstanding {outstanding} hai.
+      hi: |
+        Aapka kul bakaya {outstanding} hai.
+        Abhi {outstanding} baaki hai.
+    B:
+      en: |
+        You have come a long way, {outstanding} is the outstanding that remains.
+        Closing it would mean clearing the outstanding, which stands at {outstanding}.
+        I'm looking at {outstanding} under outstanding.
+      hing: |
+        Kaafi utar chuka hai, outstanding ab {outstanding} bacha hai.
+        Band karne ke liye outstanding clear karna hoga, jo {outstanding} hai.
+        Outstanding wale column mein {outstanding} dikh raha hai.
+      hi: |
+        Bahut kuch chuk gaya hai, bakaya ab {outstanding} raha hai.
+        Bakaya ke khaane mein {outstanding} likha hai.
+
+  support_ok:
+    speaker: customer
+    A:
+      en: |
+        Okay, got it.
+        Alright, thank you.
+        Okay, that is clear.
+      hing: |
+        ok samajh gaya
+        achha theek hai
+        ok thank you
+      hi: |
+        accha, samajh gaya
+        ji theek hai
+    B:
+      en: |
+        huh, better than I feared
+        good to know, writing it down
+        makes sense now
+      hing: |
+        chalo doubt clear hua
+        likh liya maine
+        itna hi poochna tha waise
+      hi: |
+        tasalli ho gayi
+        ab baat saaf hui
+
+  anything_else:
+    A:
+      en: |
+        Is there anything else I can help you with?
+        Do you have any other question?
+        Can I help you with anything more?
+      hing: |
+        Aur koi help chahiye aapko?
+        Kya main aur kisi cheez mein madad kar sakti hoon?
+        Koi aur sawaal hai aapka?
+      hi: |
+        Aur koi seva?
+        Kya aur kuch janna chahte hain?
+    B:
+      en: |
+        Before you go, did I cover everything?
+        What else is on your mind?
+        Shall we look at something more while you're here?
+      hing: |
+        Sab cover ho gaya ya kuch reh gaya?
+        Jab line par hain to aur bhi kuch dekh loon?
+        Dimaag mein kuch aur chal raha ho to bataiye.
+      hi: |
+        Koi baat adhoori to nahi reh gayi?
+        Man mein kuch aur ho to keh dijiye.
+
+  nothing_else:
+    speaker: customer
+    A:
+      en: |
+        No, that is all.
+        No, thank you.
+        Nothing else.
+      hing: |
+        nahi bas itna hi
+        nahi thank you
+        aur kuch nahi
+      hi: |
+        ji nahi, bas
+        nahi, dhanyavaad
+    B:
+      en: |
+        nah I'm good
+        you've been helpful, that'll do
+        all sorted
+      hing: |
+        ho gaya kaam mera
+        filhaal itna kaafi hai
+        baaki app pe dekh lunga
+      hi: |
+        itna bahut hai
+        mera kaam ban gaya

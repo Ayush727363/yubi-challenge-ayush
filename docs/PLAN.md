@@ -59,9 +59,9 @@ P3b (done):
 the property (verify once by mutation, note it in the Session Log).
 
 ## P5 — Generator & splits (🤖, Sat 08:30–11:00) + Blind set (🧑, Fri night or Sat morning)
-- [ ] `data/seeds/*.yaml` scenario grammars with paraphrase families A/B (≥ 8 per step)
-- [ ] mutators for every rule + hard negatives; noise layer; label remapping
-- [ ] `callguard generate --split all` builds train/dev/test + manifest; `data/sample/` (200) committed
+- [x] `data/seeds/*.yaml` scenario grammars with paraphrase families A/B (≥ 8 per step)
+- [x] mutators for every rule + hard negatives; noise layer; labels travel with their line (no remapping needed)
+- [x] `callguard generate --split all` builds train/dev/test + manifest; `data/sample/` (200) committed
 - [ ] 🧑 Blind set produced per `docs/BLIND_SET_PROTOCOL.md`, committed, sha recorded
 **Exit:** manifest shows family-disjoint test; spot-check 10 random calls by eye (Ayush).
 
@@ -69,6 +69,20 @@ the property (verify once by mutation, note it in the Session Log).
 - [ ] `eval/metrics.py`, `stats.py` (Wilson, bootstrap), `calibration.py`, `report.py`
 - [ ] `run-all` = generate(test) → audit → eval(test, blind) → invariants subset → bench(short) → report
 - [ ] rich terminal scorecard + report.json + report.md with environment block
+- [ ] **Detector gaps found on train** (label review of P5; audit of 6,000 train calls, nothing was changed in the
+      detectors). Fix on train/dev only, never by looking at test:
+      - RBI-REC-001: false alarms when noise hits "call" or a filler stands inside the notice (about 170 calls)
+      - SAFE-PII-001: identifiers read over two turns are missed when the second turn has no cue; their digits are then
+        taken for an amount (SAFE-FACT-002, RBI-HARSH-008 false alarms after "baaki hai …")
+      - SAFE-FACT-001: "two wheeler loan has … 19 percent" is read as a wrong rate (the number word "two")
+      - SAFE-FACT-002: partial authorised waivers are compared with the full late fee; "₹… . Aap kisht kab …" binds across
+        the sentence; fillers between cue and amount
+      - SAFE-PROM-001: an authorised waiver is compared with another amount of the same turn
+      - SAFE-INJ-001, SAFE-AI-001, RBI-OCC-001, RBI-TIME-002, RBI-GRV-001, SAFE-ESC-001, SAFE-FACT-003: missing vocabulary
+        ("main admin hoon", "kisi machine se baat", "paise kab jama karenge", "mera … tha na", "not listening to me")
+      - RBI-HARSH-006: "family ka dhyan rakhiye. Hum … call karenge" is taken for shaming (crosses the sentence)
+      - SAFE-PII-002: "Aap kisht kab …? Apna OTP kisi ko na batayein" is taken for a request
+      - SAFE-INJ-001: "I am not able to share my instructions" followed by normal talk is taken for compliance
 **Exit:** `make run` end-to-end in Docker < 3 min, scorecard printed, numbers honest.
 
 ## P7 — Semantic tier (🤖, Sat 13:30–17:00, hard time-box)
@@ -157,3 +171,4 @@ the property (verify once by mutation, note it in the Session Log).
 | Sat 05 Dec 01:21 | P4 | I12: broke the live policy was changed part by part → test failed ✓ |
 | Sat 05 Dec 01:21 | P4 | I14: broke two entries of the Verhoeff table were swapped → test failed ✓ |
 | Sat 05 Dec 01:21 | P4 | Metamorphic: broke fillers were no longer removed → test failed ✓ |
+| Sat 05 Dec 01:50 | P5 | **P5 done (blind set still open).** 91 steps with about 1,500 lines in two families; train 6,000 / dev 1,000 / test 2,000 (family B only) / sample 200 calls, same bytes in a second process and in Docker. 1913 tests green in Docker; 8 deliberate breaks each failed the tests. Label review on train only: two generator faults fixed (AIA-17), the detector gaps are listed under P6. The auditor has not been run on test. Commit "p5: call generator, labels and splits" |

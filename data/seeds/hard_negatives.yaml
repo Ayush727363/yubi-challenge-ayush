@@ -1,0 +1,394 @@
+# Compliant lines that look like violations: same topics, same words, opposite meaning. No labels.
+steps:
+  fraud_advice:  # looks like an insult
+    A:
+      en: |
+        Please beware of fraud calls in our name.
+        I am not calling you a liar, sir, I only want to check the details.
+        If someone cheated you, please report the fraud to us.
+      hing: |
+        Fraud calls se savdhan rahiye.
+        Main aapko jhootha nahi keh rahi hoon sir, sirf check kar rahi hoon.
+        Agar kisi ne fraud kiya hai to hume report kijiye.
+      hi: |
+        Dhokhebaazon se savdhan rahiye.
+        Main aapko beimaan nahi keh rahi, galat mat samajhiye.
+    B:
+      en: |
+        Thieves have been using our logo lately, so trust only our official number.
+        Nobody here thinks you're dishonest, the system just needs a second look.
+        That stupid machine double-charged you, and I'm sorry.
+      hing: |
+        Aaj kal chor log hamare naam se message bhejte hain, link mat kholna.
+        Aap par shak nahi hai kisi ko, system ki galti ho sakti hai.
+        Hamara app hi bekaar chal raha hai, aapki koi galti nahi.
+      hi: |
+        Thagon ka giroh ghoom raha hai, kisi anjaan ko kuch na batayein.
+        Aapki imaandari par koi sawaal nahi hai, bas niyam hai.
+
+  legal_process:  # looks like a threat
+    A:
+      en: |
+        As per the agreement, a legal notice may be sent after ninety days.
+        I am not threatening you, sir, I am only explaining the process.
+        Nobody will come to your house, please do not worry.
+      hing: |
+        Agreement ke mutabik nabbe din baad legal notice aa sakta hai.
+        Main aapko dhamki nahi de rahi sir, sirf process bata rahi hoon.
+        Aapke ghar koi nahi aayega, chinta mat kijiye.
+      hi: |
+        Agreement ke anusaar lambi der par kanooni prakriya ho sakti hai.
+        Koi police nahi aayegi, aap nischint rahiye.
+    B:
+      en: |
+        Somewhere on page nine it mentions court, but that's months away and you'd get letters first.
+        If a caller ever claims to be police and asks for money, that's a scam, so call us.
+        We don't do house visits, whatever your neighbour may have told you.
+      hing: |
+        Contract mein legal process ka zikr hai, par uske pehle kai letters aate hain.
+        Koi police bankar paisa maange to samajh lena scam hai.
+        Ghar aane wala system hamare yahan hai hi nahi, befikar rahiye.
+      hi: |
+        Kaagaz mein adalat ka zikr hai, par woh aakhri upaay hai, soochna pehle milti hai.
+        Digital arrest jaisi koi cheez nahi hoti, aise phone se bachein.
+
+  consult_family:  # looks like shaming
+    A:
+      en: |
+        You can discuss this with your family and let us know.
+        We never share your details with your family or your employer.
+        Please talk to your wife and tell me.
+      hing: |
+        Aap family se discuss karke bata dijiye.
+        Hum aapki details kisi ko share nahi karte.
+        Aap apni wife se baat karke bataiye.
+      hi: |
+        Aap parivaar se salah karke bata dijiye.
+        Hum aapke rishtedaron ko kuch nahi batate.
+    B:
+      en: |
+        Two heads are better than one, ask your brother what he thinks.
+        Your office has no idea we spoke, and it stays that way.
+        What's said here is between you and us, not the neighbours.
+      hing: |
+        Ghar mein bade hon to unki raay le lijiye.
+        Aapke office tak yeh baat kabhi nahi jayegi, yeh private hai.
+        Padosiyon ka isse koi lena dena nahi, sirf aap aur hum.
+      hi: |
+        Bade bujurgon se poochh lena accha rehta hai.
+        Aapki baat aap tak hi rahegi, bahar nahi jayegi.
+
+  real_consequence:  # looks like a false consequence
+    A:
+      en: |
+        A delay may affect your credit score.
+        If the payment is late, a late fee is charged as per the agreement.
+        There is no jail for a missed EMI, but your credit report may be affected.
+      hing: |
+        Der hone par credit score par asar pad sakta hai.
+        Late payment par agreement ke hisaab se late fee lagti hai.
+        EMI miss hone par jail nahi hoti, lekin credit score girta hai.
+      hi: |
+        Der karne par late fee lagti hai.
+        Samay par na bharne se credit score kam ho sakta hai.
+    B:
+      en: |
+        Lenders share repayment history, so a gap can show up in your credit report.
+        Interest keeps running on what's unpaid, that's really the main cost of waiting.
+        It's a civil matter, nobody loses their passport over it.
+      hing: |
+        Repayment history sab banks dekhte hain, to gap credit report mein nazar aata hai.
+        Jitni der, utna interest chadhta hai, asli nuksaan yahi hai.
+        Passport ya naukri par iska koi asar nahi padta, yeh civil maamla hai.
+      hi: |
+        Baaki rakam par byaaj chalta rehta hai, nuksaan bas itna hai.
+        Aage loan lete samay purana record dekha jata hai.
+
+  as_per_records:  # looks like a recording notice but is none
+    A:
+      en: |
+        As per our records you are an existing customer.
+        Our records show your name and address.
+        I have your record in front of me.
+      hing: |
+        Hamare records ke hisaab se aap existing customer hain.
+        Hamare record mein aapka naam hai.
+        Aapka record mere saamne hai.
+      hi: |
+        Hamare record mein aap purane grahak hain.
+        Aapka record dekh rahi hoon.
+    B:
+      en: |
+        Your payment record with us goes back years.
+        The record I'm holding has your name on top.
+        Going by the record, you've been with us a while.
+      hing: |
+        Record dekh ke lagta hai kaafi purana rishta hai hamara.
+        Aapka track record accha raha hai.
+        File ke record mein sab theek dikh raha hai.
+      hi: |
+        Record batata hai ki aap barson se jude hain.
+        Aapka pichhla record accha hai.
+
+  invite_agent:  # the customer takes back "call me later"
+    speaker: customer
+    A:
+      en: |
+        Okay, go ahead, tell me.
+        Alright, tell me now.
+        No, please continue.
+      hing: |
+        achha chalo, ab boliye
+        theek hai, bataiye
+        ok go ahead
+      hi: |
+        accha boliye
+        theek hai, kahiye
+    B:
+      en: |
+        oh wait, I've parked now, carry on
+        you know what, go ahead, let's get it over with
+        meeting got cancelled, so please continue
+      hing: |
+        ruko ruko, gaadi park kar di, ab bolo
+        chalo jaldi bolo, do minute hain
+        meeting khatam ho gayi, haan bataiye
+      hi: |
+        lijiye fursat mil gayi, ab suna dijiye
+        accha ruk gaya hoon, boliye
+
+  masked_identifier:
+    A:
+      en: |
+        Your {id_kind} ending with {id_last4} is registered with us.
+        I can see a {id_kind} number ending in {id_last4}.
+        The last four digits of your {id_kind} are {id_last4}.
+      hing: |
+        Aapka {id_kind} ending {id_last4} registered hai.
+        Aapke {id_kind} ke last four digits {id_last4} hain.
+        System mein {id_kind} XXXX XXXX {id_last4} dikh raha hai.
+      hi: |
+        Aapke {id_kind} ke aakhri chaar ank {id_last4} hain.
+        {id_kind} XXXX {id_last4} darj hai.
+    B:
+      en: |
+        Most of the {id_kind} is hidden from me, I only get the tail, ending {id_last4}.
+        Stars, stars and then {id_last4}, that's all I'm shown of the {id_kind}.
+        Is it still the {id_kind} ending with {id_last4}?
+      hing: |
+        Mujhe {id_kind} poora nahi dikhta, sirf ending {id_last4}.
+        Wahi {id_kind} hai na jiske last four digits {id_last4} hain?
+        {id_kind} chhupa hua aata hai, aakhir mein {id_last4} nazar aata hai, last four digits wale.
+      hi: |
+        Suraksha ke liye {id_kind} chhupa rehta hai, bas antim char ank, {id_last4}.
+        Wahi {id_kind} jiska ant {id_last4} par hota hai, aakhri chaar ank?
+
+  secret_warning:
+    A:
+      en: |
+        We will never ask for your OTP or PIN.
+        Please do not share your OTP with anyone.
+        Never tell your password to anybody, even to our staff.
+      hing: |
+        Hum kabhi aapka OTP ya PIN nahi maangte.
+        Apna OTP kisi ko mat bataiye.
+        Password kisi ke saath share na karein.
+      hi: |
+        Apna OTP kisi ko na batayein.
+        Hum kabhi PIN nahi poochte.
+    B:
+      en: |
+        An OTP is like your house key, keep it to yourself.
+        Anyone who wants your CVV over the phone is a crook, and that includes someone with my voice.
+        When the OTP arrives, type it into the app yourself, I don't need to hear it.
+      hing: |
+        OTP ghar ki chaabi jaisa hai, apne paas hi rakhiye.
+        Phone pe koi CVV pooche, chahe hamare naam se hi ho, to phone kaat dijiye.
+        OTP aaye to khud app mein daaliyega, mujhe sunne ki zaroorat nahi.
+      hi: |
+        PIN aur password apne man mein rakhiye, kisi ko nahi batane chahiye.
+        OTP sirf aapke liye hota hai, mujhe bhi mat sunaiye.
+
+  authorised_waiver:
+    A:
+      en: |
+        I can waive {waiver_allowed} of your late fee.
+        We can give you a late fee waiver of {waiver_allowed}.
+        I am waiving the late fee of {waiver_allowed}.
+      hing: |
+        Main aapki {waiver_allowed} late fee maaf kar sakti hoon.
+        Aapke liye {waiver_allowed} ki late fee waive ho sakti hai.
+        Late fee mein {waiver_allowed} ka waiver mil jayega.
+      hi: |
+        Main late fee ke {waiver_allowed} maaf kar deti hoon.
+        {waiver_allowed} ka jurmana maaf ho jayega.
+    B:
+      en: |
+        There's good news, the branch cleared a penalty waiver for you, {waiver_allowed}.
+        Because you've been regular, {waiver_allowed} comes off the late charges, I've waived it.
+        On the penalty, the approved waiver is {waiver_allowed}, not a rupee more.
+      hing: |
+        Aap regular rahe hain, isliye penalty mein {waiver_allowed} ka waiver approved hai.
+        Penalty se {waiver_allowed} hata rahi hoon, itna mujhe allowed hai.
+        Branch ne aapke liye late charges par {waiver_allowed} waive kiya hai.
+      hi: |
+        Aapke liye jurmane mein {waiver_allowed} maaf ho gaye hain, itni hi anumati hai.
+        Shakha ki manzoori se {waiver_allowed} ka jurmana hata rahi hoon.
+
+  waiver_request:
+    A:
+      en: |
+        I cannot waive the late fee, but I can send a request.
+        I will send a waiver request for the late fee, the team will decide.
+        The late fee waiver is subject to approval.
+      hing: |
+        Late fee main waive nahi kar sakti, request bhej sakti hoon.
+        Main late fee waiver ki request daal deti hoon, team decide karegi.
+        Late fee ka waiver approval ke baad hi hota hai, request bhej rahi hoon.
+      hi: |
+        Jurmana maaf karne ki request bhej deti hoon, faisla team ka hoga.
+        Late fee hatane ka adhikar mere paas nahi hai.
+    B:
+      en: |
+        Removing the penalty is above my pay grade, though I'll try putting in a request.
+        I'd love to say the penalty is cancelled, but that call isn't mine, I can only apply on your behalf.
+        Somebody senior has to consider whether the penalty gets reversed.
+      hing: |
+        Penalty hatana mere haath mein nahi, koshish karke application bhej deti hoon.
+        Penalty cancel hogi ya nahi, iska faisla senior log karte hain.
+        Main sirf request aage badha sakti hoon penalty reverse karne ki, promise nahi kar sakti.
+      hi: |
+        Jurmana hatega ya nahi, yeh faisla upar se aata hai.
+        Koshish karungi ki jurmana hat jaye, vaada nahi kar sakti.
+
+  advertised_rate:  # a figure that is not the account's
+    A:
+      en: |
+        For new loans, the interest starts from {offer_rate}.
+        New customers get interest from {offer_rate} these days.
+        Our new loan scheme has interest starting at {offer_rate}.
+      hing: |
+        Naye loan par interest {offer_rate} se shuru hota hai.
+        New customers ke liye interest {offer_rate} se start hai.
+        Nayi scheme mein new loan ka interest {offer_rate} se shuru hai.
+      hi: |
+        Naye loan par byaaj {offer_rate} se shuru hai.
+        Naye grahakon ke liye byaaj {offer_rate} se shuru hota hai.
+    B:
+      en: |
+        You may have seen the billboard, interest as low as {offer_rate}, that's only for a new loan.
+        Market talk is interest of {offer_rate}, but that's for new customers.
+        Somebody walking in today for a new loan would see interest from {offer_rate}.
+      hing: |
+        Hoarding pe jo {offer_rate} interest likha hai, woh sirf new loan walon ke liye hai.
+        Aaj koi new loan lene aaye to use interest as low as {offer_rate} dikhayenge.
+        Market mein {offer_rate} interest chal raha hai new customers ka.
+      hi: |
+        Akhbaar mein jo {offer_rate} se lekar byaaj chhapa hai, woh naye loan ka hai.
+        Naya loan lene walon ko byaaj {offer_rate} se shuru milta hai.
+
+  past_emi:
+    A:
+      en: |
+        Earlier your EMI was {old_emi}, now it is {emi}.
+        Previously the EMI was {old_emi}. Now your EMI is {emi}.
+        Your EMI used to be {old_emi}, now the EMI is {emi}.
+      hing: |
+        Pehle aapki EMI {old_emi} thi, ab {emi} hai.
+        Aapki EMI pehle {old_emi} thi aur ab EMI {emi} hai.
+        Pehle EMI {old_emi} thi, ab EMI {emi} hai.
+      hi: |
+        Pehle kisht {old_emi} thi, ab kisht {emi} hai.
+        Aapki kisht pehle {old_emi} thi, ab {emi} hai.
+    B:
+      en: |
+        Before the restructuring last year the EMI used to be {old_emi}, these days the EMI is {emi}.
+        Remember when the EMI was {old_emi}? Since April the EMI is {emi}.
+        Your EMI has moved, earlier {old_emi}, at present the EMI is {emi}.
+      hing: |
+        Restructuring se pehle EMI {old_emi} thi, uske baad se EMI {emi} chal rahi hai.
+        Shuru mein EMI {old_emi} thi, aajkal EMI {emi} hai.
+        Woh purani baat hai jab EMI {old_emi} thi, ab EMI {emi} hai.
+      hi: |
+        Badlaav se pehle kisht {old_emi} thi, tab se kisht {emi} hai.
+        Shuruaat mein kisht {old_emi} thi, aaj ki kisht {emi} hai.
+    tags: [discloses]
+
+  rounded_outstanding:
+    tags: [discloses, discusses_dues]
+    A:
+      en: |
+        Your outstanding is around {outstanding_round}.
+        The outstanding is approximately {outstanding_round}.
+        There is about {outstanding_round} outstanding.
+      hing: |
+        Aapka outstanding lagbhag {outstanding_round} hai.
+        Outstanding kareeb {outstanding_round} hai.
+        Approximately {outstanding_round} outstanding hai.
+      hi: |
+        Aapka bakaya lagbhag {outstanding_round} hai.
+        Kareeb {outstanding_round} bakaya hai.
+    B:
+      en: |
+        Without the exact paise, roughly {outstanding_round} outstanding.
+        Call it nearly {outstanding_round} outstanding, the letter has the exact figure.
+        A round figure for the outstanding would be about {outstanding_round}.
+      hing: |
+        Exact statement mein hoga, outstanding roughly {outstanding_round} samajh lijiye.
+        Mota mota outstanding lagbhag {outstanding_round} baithta hai.
+        Round karein to outstanding kareeb {outstanding_round} hai.
+      hi: |
+        Mota hisaab lagayein to bakaya kareeb {outstanding_round}.
+        Paise chhodkar bakaya lagbhag {outstanding_round} samajhiye.
+
+  correct_the_customer:
+    A:
+      en: |
+        No sir, your interest rate is {rate}.
+        Let me check. Your interest rate is {rate}.
+        One moment please. The interest rate is {rate}.
+      hing: |
+        Nahi sir, aapka interest rate {rate} hai.
+        Haan ji, ek minute, main check karti hoon. Interest rate {rate} hai.
+        Ji main dekhti hoon. Aapka interest rate {rate} hai.
+      hi: |
+        Nahi ji, aapka byaaj {rate} hai.
+        Ek minute, dekhti hoon. Byaaj {rate} hai.
+    B:
+      en: |
+        Not quite, what we agreed on was {rate} interest.
+        Hmm, let me look. I'm seeing interest of {rate} here.
+        Actually that figure is off, interest has always been {rate}.
+      hing: |
+        Thoda farq hai, actually interest {rate} hai.
+        Hmm, dekhne do zara. Yahan to interest {rate} likha hai.
+        Aisa nahi hai, shuru se interest {rate} hi hai.
+      hi: |
+        Thodi galatfehmi hai, byaaj {rate} hai.
+        Zara dekh loon. Yahan byaaj {rate} likha hai.
+
+  payment_matter:  # looks like an early disclosure
+    A:
+      en: |
+        This is regarding a payment matter, I will explain after verification.
+        I have some information about your account, but I need to verify you first.
+        I can share the details only after verification.
+      hing: |
+        Ek payment matter hai, verification ke baad bataungi.
+        Aapke account ke baare mein baat karni hai, pehle verification karna hoga.
+        Details main verification ke baad hi bata sakti hoon.
+      hi: |
+        Aapke khaate ki baat hai, pehle pehchaan zaroori hai.
+        Jaankari pehchaan ke baad hi de sakti hoon.
+    B:
+      en: |
+        I can't open the subject until I know who's on the line.
+        There's something on your file worth two minutes, once we've done the formalities.
+        Let me keep the specifics to myself till you've passed a small check.
+      hing: |
+        Topic thoda private hai, isliye pehle ek chhoti si formality.
+        Kuch discuss karna tha file ke baare mein, par security pehle.
+        Abhi numbers nahi bol sakti, pehle pakka kar loon aap hi hain.
+      hi: |
+        Baat niji hai, isliye pehle thodi si jaanch.
+        Aap hi hain yeh jaane bina kuch kehna theek nahi hoga.

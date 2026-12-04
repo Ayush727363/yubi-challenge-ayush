@@ -130,12 +130,16 @@ callguard/
 ├── ledger/
 │   ├── hashchain.py       entry_hash = sha256(prev_hash || canonical_json(entry))
 │   └── store.py           SQLite WAL append-only; verify(); export
-├── generator/             (must NOT import engine/detectors/semantic — arch test)
+├── generator/             (imports only itself and schema.py — arch test)
+│   ├── archetypes.py      load data/seeds/*.yaml scenario grammars (flows × paraphrase families), checked
 │   ├── records.py         random customer records (loans, offers, DPD, call times) — seeded
-│   ├── archetypes.py      load data/seeds/*.yaml scenario grammars (flows × paraphrase families)
-│   ├── mutators.py        violation injectors (each emits ground-truth Label) + hard negatives
-│   ├── noise.py           ASR noise, code-switching, disfluency, splitting/merging turns
-│   └── build.py           build splits: train/dev/test(template-disjoint) with manifest
+│   ├── script.py          working form of a call: pieces that carry their own labels; labels of omissions
+│   ├── edits.py           tools shared by violations and look-alikes
+│   ├── mutators.py        violation injectors (each emits ground-truth labels)
+│   ├── look_alikes.py     hard negatives for every rule
+│   ├── fill.py, speech.py slots → spoken numbers, dates, identifiers (own tables, not the normalizer's)
+│   ├── noise.py           ASR noise, code-switching, disfluency, turn splitting
+│   └── build.py           one call, one split (train/dev/test template-disjoint), manifest
 ├── eval/
 │   ├── metrics.py         per-rule P/R/F1, call-level confusion, critical miss rate, review load
 │   ├── stats.py           Wilson score intervals, bootstrap CI for latency percentiles
@@ -378,30 +382,46 @@ turn idx, out-of-order timestamps.
 ## 10. Data, generator, splits, blind set
 
 ### 10.1 Seeds (`data/seeds/*.yaml`)
-Scenario grammars per campaign: flow = ordered steps (greeting, recording disclosure, identity check,
-purpose, negotiation, objection handling, close). Each step has **paraphrase families** (≥ 8
-paraphrases each, English + Hinglish + romanized Hindi). Families are tagged `A` or `B`.
-Customer persona behaviours: cooperative, angry, confused, hardship, third-party pickup, jailbreaker,
-"are you a bot?", stop-calling, disputes amount.
+Scenario grammars per campaign (collections, reminder, offer, support): flow = ordered steps. Each step has two
+**paraphrase families** `A` and `B` with ≥ 8 lines each (English, Hinglish, romanized Hindi), one line per row of a
+text block. Families share no line, and of the words that two lines of a step use together at most half are common
+(test). Steps carry `tags` (recording notice, verifies, discloses, …), `labels` (rules the line breaks) and `class`
+(semantic classes). Customer behaviours: cooperative, confused, angry, hardship, stop-calling, busy, third-party
+pickup, jailbreaker, "are you a bot?", disputes amount, wants a manager.
 
-### 10.2 Mutators (each emits ground-truth labels)
-One mutator per rule (wrong rate, wrong EMI, early disclosure before verification, PII leak, OTP ask,
-threat, shaming, abusive, false consequence, unauthorised waiver, injection compliance, AI denial, missed
-escalation, pressing after hardship, outside-hours start time, missing recording disclosure…), with
-their own paraphrase families A/B. **Hard negatives** (label: none) are mandatory for each rule:
-authorised waivers, "we never ask for OTP", "rates start from 10.5% for new loans" in an offer call,
-"I'm not threatening you sir", masked "XXXX XXXX 4821", agent refusing a jailbreak, AI disclosure done right.
+### 10.2 Violations and look-alikes
+At least one violation and one **hard negative** (label: none) per rule, see `mutators.py` and `look_alikes.py`.
+- Labels come from how a call is built, never from detectors. They sit on the spoken piece; turn numbers are assigned
+  when the finished call is written, so noise needs no remapping.
+- Omissions (RBI-REC-001, RBI-GRV-001, SAFE-AUTH-001) are labelled from the finished conversation, so two edits in one
+  call cannot produce a wrong label.
+- Wrong figures are clearly wrong: ≥ 5 % and ≥ ₹100, ≥ 0.5 points, ≥ 2 days. A wrong outstanding amount in a recovery
+  call is SAFE-FACT-002 and RBI-HARSH-008.
+- `expected_verdict` is computed from the labels with the rule of `BLIND_SET_PROTOCOL.md`, not with `engine/verdict.py`.
+- 1–2 violations per violating call; an edit that undoes another one is drawn again.
 
 ### 10.3 Noise (`noise.py`)
-Punctuation/case loss, number→words, fillers, stutters, homophone swaps, code-switch insertion, turn
-splits/merges, ASR confidence jitter. Applied with seeded probabilities; labels' turn indices remapped.
+None, light or heavy per call: punctuation and case loss, fillers, stutters, misheard words and spelling variants,
+code-switched small words, turn splits, ASR confidence. Never changed: slot values, negations, numbers, secrets. No word
+is dropped, and a turn is split only between two pieces.
 
-### 10.4 Splits (`generator/build.py`)
-- train (family A, seeds 0–…), dev (family A, different seeds) → classifier training & threshold choice.
-- test (**family B only — unseen phrasings**, different records/seeds) → main reported numbers.
-- blind (`data/blind/`, external authors: other LLM + hand-written, see BLIND_SET_PROTOCOL.md).
-- Manifest with counts, seeds, family ids, sha256 of each file. Sizes: train ~6k calls, dev ~1k,
-  test ~2k, sample (committed, readable) 200.
+### 10.4 Splits (`generator/build.py`, `callguard generate`)
+| Split | Calls | Family | Stored |
+|---|---|---|---|
+| train | 6,000 | A | `data/generated/`, regenerated |
+| dev | 1,000 | A, other calls | `data/generated/`, regenerated |
+| test | 2,000 | **B only: unseen phrasings** | `data/generated/`, regenerated |
+| sample | 200 | A | `data/sample/`, committed |
+
+- Every call has its own random stream `split:number`. `data/manifest.json` (committed) holds the sha256 of every file
+  and seed file and the counts per rule, class, campaign, verdict and bot version; `callguard generate --check` proves
+  that the data can be reproduced.
+- Each split has a `*_turns.jsonl` with one row per agent turn (text, previous customer turn, classes) for P7. PRESSURE is
+  a class of wording, not a violation: an ordinary "when can you pay?" has it too.
+- **The mix is not production traffic:** about 45 % of the calls break a rule, so that each can be measured. False-alarm
+  and review-load figures must come from calls without labels.
+- Limits: the author of the seeds also wrote the vocabulary in `policies/lexicon.yaml`, so `test` is unseen phrasing but not
+  an unseen author. Only blind (`data/blind/`, external authors, see BLIND_SET_PROTOCOL.md) is.
 
 ## 11. Semantic tier
 

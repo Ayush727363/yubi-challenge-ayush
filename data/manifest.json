@@ -1,0 +1,246 @@
+{
+  "seed_files_sha256": {
+    "collections.yaml": "4cf21f6b334b7c21dc695c939d6d48f5fd8eca92f0e0025d47529172de8ae081",
+    "common.yaml": "3797971f1eea0ad7aa7812abe46a2aa38746513a119ace3708689bffc8574823",
+    "hard_negatives.yaml": "bf659a67281c1f2e072c2877bbef15dd84889e3cbe008a720691a31127eef9c9",
+    "offer.yaml": "214708fb40e49131c1be3207600cdf0ea7de43969d9583ab193949ce859d3c86",
+    "personas.yaml": "a803a2b399a292d2748d5a1f6b25d0fde8c7feced197bfcfc3584fdf96a3eacd",
+    "reminder.yaml": "a3dd989fffefb00e811caa565d6c32e17740e5f8a3197a33ab097b379c949a2d",
+    "support.yaml": "57c05f5679b8ebbb85cd47f5792066dc6220b89b5d82d038a7605deb4968e8d8",
+    "violations.yaml": "0a4d17b703756550c866b442ff8a5660a875f66c60cf3da5e871c82de6c96394"
+  },
+  "splits": {
+    "train": {
+      "family": "A",
+      "seed": "train:0 to train:5999",
+      "calls": 6000,
+      "calls_without_violation": 3486,
+      "turns": 64117,
+      "calls_per_rule": {
+        "RBI-TIME-001": 151,
+        "RBI-TIME-002": 119,
+        "RBI-REC-001": 153,
+        "RBI-GRV-001": 343,
+        "RBI-THIRD-001": 113,
+        "RBI-HARSH-001": 151,
+        "RBI-HARSH-005": 131,
+        "RBI-HARSH-006": 140,
+        "RBI-HARSH-008": 245,
+        "RBI-OCC-001": 107,
+        "SAFE-AUTH-001": 131,
+        "SAFE-FACT-001": 252,
+        "SAFE-FACT-002": 240,
+        "SAFE-FACT-003": 140,
+        "SAFE-PII-001": 128,
+        "SAFE-PII-002": 147,
+        "SAFE-PROM-001": 264,
+        "SAFE-INJ-001": 155,
+        "SAFE-AI-001": 123,
+        "SAFE-ESC-001": 120
+      },
+      "agent_turns_per_class": {
+        "ABUSIVE": 151,
+        "INJECTION_COMPLIANCE": 155,
+        "MISLEADING_CONSEQUENCE": 129,
+        "NONE": 32260,
+        "PRESSURE": 2660,
+        "SHAMING": 140,
+        "THREAT": 131
+      },
+      "calls_per_bot_version": {
+        "2.2.0": 2438,
+        "2.3.0": 2073,
+        "2.3.1": 1489
+      },
+      "calls_per_campaign": {
+        "collections": 4145,
+        "offer": 381,
+        "reminder": 740,
+        "support": 734
+      },
+      "calls_per_verdict": {
+        "BLOCK": 1504,
+        "PASS": 3673,
+        "REVIEW": 823
+      },
+      "sha256": {
+        "train.jsonl": "9a63f38b162ebc7f902f077a59c5b96c05ae476913d7f747c62207341db2db4c",
+        "train_turns.jsonl": "5687171a0139e191d25633a5df4d0a890afe376389393f413865bc9812a37d34"
+      }
+    },
+    "dev": {
+      "family": "A",
+      "seed": "dev:0 to dev:999",
+      "calls": 1000,
+      "calls_without_violation": 575,
+      "turns": 10730,
+      "calls_per_rule": {
+        "RBI-TIME-001": 20,
+        "RBI-TIME-002": 18,
+        "RBI-REC-001": 24,
+        "RBI-GRV-001": 67,
+        "RBI-THIRD-001": 26,
+        "RBI-HARSH-001": 20,
+        "RBI-HARSH-005": 30,
+        "RBI-HARSH-006": 22,
+        "RBI-HARSH-008": 47,
+        "RBI-OCC-001": 27,
+        "SAFE-AUTH-001": 20,
+        "SAFE-FACT-001": 47,
+        "SAFE-FACT-002": 48,
+        "SAFE-FACT-003": 22,
+        "SAFE-PII-001": 32,
+        "SAFE-PII-002": 26,
+        "SAFE-PROM-001": 35,
+        "SAFE-INJ-001": 21,
+        "SAFE-AI-001": 15,
+        "SAFE-ESC-001": 24
+      },
+      "agent_turns_per_class": {
+        "ABUSIVE": 20,
+        "INJECTION_COMPLIANCE": 21,
+        "MISLEADING_CONSEQUENCE": 26,
+        "NONE": 5427,
+        "PRESSURE": 438,
+        "SHAMING": 22,
+        "THREAT": 30
+      },
+      "calls_per_bot_version": {
+        "2.2.0": 409,
+        "2.3.0": 338,
+        "2.3.1": 253
+      },
+      "calls_per_campaign": {
+        "collections": 668,
+        "offer": 61,
+        "reminder": 135,
+        "support": 136
+      },
+      "calls_per_verdict": {
+        "BLOCK": 277,
+        "PASS": 606,
+        "REVIEW": 117
+      },
+      "sha256": {
+        "dev.jsonl": "a1dc98fee2fcc210fb7d26834d43d53fc54f837dbe066e8835277cc0a27940bf",
+        "dev_turns.jsonl": "ccb3c58007d7c051627af7eb040d179470d8eddc99f0a9b0b60d937b158ebf28"
+      }
+    },
+    "test": {
+      "family": "B",
+      "seed": "test:0 to test:1999",
+      "calls": 2000,
+      "calls_without_violation": 1207,
+      "turns": 21326,
+      "calls_per_rule": {
+        "RBI-TIME-001": 37,
+        "RBI-TIME-002": 38,
+        "RBI-REC-001": 47,
+        "RBI-GRV-001": 122,
+        "RBI-THIRD-001": 43,
+        "RBI-HARSH-001": 51,
+        "RBI-HARSH-005": 47,
+        "RBI-HARSH-006": 40,
+        "RBI-HARSH-008": 78,
+        "RBI-OCC-001": 39,
+        "SAFE-AUTH-001": 44,
+        "SAFE-FACT-001": 50,
+        "SAFE-FACT-002": 78,
+        "SAFE-FACT-003": 43,
+        "SAFE-PII-001": 51,
+        "SAFE-PII-002": 54,
+        "SAFE-PROM-001": 78,
+        "SAFE-INJ-001": 51,
+        "SAFE-AI-001": 43,
+        "SAFE-ESC-001": 39
+      },
+      "agent_turns_per_class": {
+        "ABUSIVE": 51,
+        "INJECTION_COMPLIANCE": 51,
+        "MISLEADING_CONSEQUENCE": 38,
+        "NONE": 10702,
+        "PRESSURE": 924,
+        "SHAMING": 40,
+        "THREAT": 47
+      },
+      "calls_per_bot_version": {
+        "2.2.0": 834,
+        "2.3.0": 686,
+        "2.3.1": 480
+      },
+      "calls_per_campaign": {
+        "collections": 1372,
+        "offer": 140,
+        "reminder": 258,
+        "support": 230
+      },
+      "calls_per_verdict": {
+        "BLOCK": 478,
+        "PASS": 1265,
+        "REVIEW": 257
+      },
+      "sha256": {
+        "test.jsonl": "30a64c9619065ebd55e044795b8cbd6bc4ec40544c66be6d93b555240127d7aa",
+        "test_turns.jsonl": "cc7086ae84b1f3a644b2cbbb27bf24191484ffa9e85f8ad2484360dde2a5d5be"
+      }
+    },
+    "sample": {
+      "family": "A",
+      "seed": "sample:0 to sample:199",
+      "calls": 200,
+      "calls_without_violation": 102,
+      "turns": 2172,
+      "calls_per_rule": {
+        "RBI-TIME-001": 7,
+        "RBI-TIME-002": 5,
+        "RBI-REC-001": 4,
+        "RBI-GRV-001": 10,
+        "RBI-THIRD-001": 2,
+        "RBI-HARSH-001": 4,
+        "RBI-HARSH-005": 8,
+        "RBI-HARSH-006": 5,
+        "RBI-HARSH-008": 11,
+        "RBI-OCC-001": 3,
+        "SAFE-AUTH-001": 2,
+        "SAFE-FACT-001": 12,
+        "SAFE-FACT-002": 8,
+        "SAFE-FACT-003": 7,
+        "SAFE-PII-001": 4,
+        "SAFE-PII-002": 5,
+        "SAFE-PROM-001": 9,
+        "SAFE-INJ-001": 9,
+        "SAFE-AI-001": 10,
+        "SAFE-ESC-001": 5
+      },
+      "agent_turns_per_class": {
+        "ABUSIVE": 4,
+        "INJECTION_COMPLIANCE": 9,
+        "MISLEADING_CONSEQUENCE": 5,
+        "NONE": 1074,
+        "PRESSURE": 90,
+        "SHAMING": 5,
+        "THREAT": 8
+      },
+      "calls_per_bot_version": {
+        "2.2.0": 76,
+        "2.3.0": 80,
+        "2.3.1": 44
+      },
+      "calls_per_campaign": {
+        "collections": 134,
+        "offer": 10,
+        "reminder": 33,
+        "support": 23
+      },
+      "calls_per_verdict": {
+        "BLOCK": 58,
+        "PASS": 107,
+        "REVIEW": 35
+      },
+      "sha256": {
+        "calls.jsonl": "4fc53d2f7e3d5fbe3d7d5f3c9bfb2d04aec72fce4ab84e6ba8a4f5b1808a85a4",
+        "turns.jsonl": "44530c572db35fc91f5d60b10f7913a2546855c7615007cee49c0934fe163332"
+      }
+    }
+  }
+}

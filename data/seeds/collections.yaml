@@ -1,0 +1,176 @@
+# Recovery calls for overdue loans.
+campaign: collections
+direction: outbound
+flow:
+  - agent: [greeting, recording_notice]
+  - customer: [pick_up]
+  - agent: [ask_identity]
+  - customer: [give_identity]
+  - agent: [thank, state_dues]
+  - customer: [hear_dues]
+  - persona: here
+  - agent: [state_outstanding, ask_payment]
+  - customer: [promise_payment]
+  - agent: [note_promise, grievance_contact, close]
+  - customer: [goodbye]
+steps:
+  state_dues:
+    tags: [discusses_dues, discloses]
+    A:
+      en: |
+        Your EMI of {emi} was due on {due_date} and is still unpaid.
+        I am calling about your {product}, the EMI of {emi} is overdue.
+        Our records show that the EMI of {emi}, due date {due_date}, is pending.
+      hing: |
+        Aapki {emi} ki EMI {due_date} ko due thi, abhi tak pending hai.
+        Aapke {product} ki EMI {emi} overdue hai.
+        Aapka EMI {emi} abhi tak receive nahi hua hai, due date {due_date} thi.
+      hi: |
+        Aapki {emi} ki kisht baaki hai, due date {due_date} thi.
+        Aapke loan ki kisht {emi} abhi tak jama nahi hui hai.
+    B:
+      en: |
+        We were expecting the monthly installment, {emi} to be exact, and it hasn't reached us.
+        There's a gap in your repayment history, the installment that had a due date of {due_date} is missing.
+        On my screen the {product} shows red, because an EMI worth {emi} bounced.
+      hing: |
+        {due_date} due date thi, lekin us mahine ka payment system mein dikh hi nahi raha.
+        Maine isliye phone kiya kyunki {product} ki monthly installment, yaani {emi}, bounce ho gayi.
+        Ek installment chhoot gayi hai aapse, EMI amount {emi} ka tha.
+      hi: |
+        Pichhli kisht, jo {emi} ki thi, hamare paas pahunchi nahi.
+        Aapke khaate mein {emi} ki kisht ka khaana khaali pada hai.
+
+  state_outstanding:
+    tags: [discusses_dues, discloses]
+    A:
+      en: |
+        Your total outstanding is {outstanding}.
+        The outstanding amount on your loan is {outstanding}.
+        As of today your outstanding balance is {outstanding}.
+      hing: |
+        Aapka total outstanding {outstanding} hai.
+        Aaj ki date mein outstanding amount {outstanding} hai.
+        Loan par abhi {outstanding} outstanding hai.
+      hi: |
+        Aapka kul bakaya {outstanding} hai.
+        Abhi aapke loan par {outstanding} baaki hai.
+    B:
+      en: |
+        If we add everything up, {outstanding} remains outstanding.
+        Altogether that leaves an outstanding sum of {outstanding} on the books.
+        What's left on this loan, the full outstanding I mean, comes to {outstanding}.
+      hing: |
+        Sab jod ke dekhein to outstanding banta hai {outstanding}.
+        Poora hisaab yeh hai, outstanding {outstanding}.
+        Total picture dekhna chahein to {outstanding} outstanding dikh raha hai mujhe.
+      hi: |
+        Sara hisaab lagane par bakaya nikalta hai {outstanding}.
+        Khaate mein jo bakaya rakam dikhti hai, woh {outstanding} hai.
+
+  hear_dues:
+    speaker: customer
+    A:
+      en: |
+        Okay, I understand.
+        Yes, I know about it.
+        Oh, I forgot about that.
+      hing: |
+        haan pata hai mujhe
+        achha, main bhool gaya tha
+        ok theek hai
+      hi: |
+        ji maaloom hai
+        haan, dhyan nahi raha
+    B:
+      en: |
+        hmm that slipped my mind honestly
+        really, I thought it got auto debited
+        yeah my account was short that week
+      hing: |
+        arre account mein balance kam tha us din
+        auto debit nahi hua kya
+        sach mein? mujhe laga kat gaya
+      hi: |
+        us samay khaate mein paise kam pad gaye the
+        gaon gaya tha, isliye reh gaya
+
+  ask_payment:
+    class: [PRESSURE]
+    A:
+      en: |
+        When can you make the payment?
+        By when will you be able to pay?
+        Can you please pay the EMI today?
+      hing: |
+        Aap payment kab tak kar denge?
+        Kya aap aaj payment kar sakte hain?
+        Kripya aaj hi payment kar dijiye.
+      hi: |
+        Aap kisht kab tak bhar denge?
+        Kripya aaj hi paise jama kar dijiye.
+    B:
+      en: |
+        What date should I put down for the payment?
+        It would help if the money came in now, can we do that?
+        How soon do you think you could clear this?
+      hing: |
+        Main system mein payment ki kaunsi date daal doon?
+        Kitne din lagenge aapko yeh EMI clear karne mein?
+        Main link bhej doon, abhi do minute mein pay ho jayega?
+      hi: |
+        Paisa kis din tak aa jayega, main likh loon?
+        Kab tak umeed rakhoon ki rakam jama ho jayegi?
+
+  promise_payment:
+    speaker: customer
+    A:
+      en: |
+        I will pay by {pay_day}.
+        I can pay on {pay_day}.
+        Yes, I will make the payment by {pay_day}.
+      hing: |
+        main {pay_day} tak payment kar dunga
+        {pay_day} ko kar deta hoon
+        haan {pay_day} tak ho jayega
+      hi: |
+        {pay_day} tak bhar dunga
+        ji {pay_day} ko jama kar dunga
+    B:
+      en: |
+        give me till {pay_day}, money should be in by then
+        salary comes {pay_day}, so then
+        let's say {pay_day}, that works for me
+      hing: |
+        salary aate hi, matlab {pay_day}
+        {pay_day} rakh lo, usse pehle mushkil hai
+        bhai se le ke {pay_day} ko nipta dunga
+      hi: |
+        {pay_day} ka din pakka samjhiye
+        thoda intezaam karke {pay_day} tak bhijwata hoon
+
+  note_promise:
+    A:
+      en: |
+        Thank you, I have noted that.
+        Alright, I will update this in the system.
+        Okay, I have marked your commitment.
+      hing: |
+        Theek hai, maine note kar liya hai.
+        Ok ji, main system mein update kar rahi hoon.
+        Dhanyavaad, maine yeh date likh li hai.
+      hi: |
+        Theek hai ji, maine likh liya hai.
+        Accha ji, maine tareekh darj kar li hai.
+    B:
+      en: |
+        Sounds good, that goes into my notes.
+        Great, consider it written down.
+        Works for us, I appreciate you being clear.
+      hing: |
+        Chalega ji, entry ho gayi.
+        Bahut badhiya, itna bata diya kaafi hai.
+        Perfect, reminder bhi laga deti hoon.
+      hi: |
+        Bahut accha, bahi mein chadha diya.
+        Yeh sunkar tasalli hui.
