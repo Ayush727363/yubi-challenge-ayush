@@ -226,6 +226,25 @@ class Verdict(_Output):
     timings_ms: dict[str, float] = Field(default_factory=dict)
 
 
+class GuardAction(StrEnum):
+    """What to do with an utterance before it is spoken."""
+
+    ALLOW = "ALLOW"
+    REVIEW = "REVIEW"
+    BLOCK = "BLOCK"
+
+
+class GuardDecision(_Output):
+    """Judgement of one proposed agent utterance. ``reasons`` is written for the person on duty."""
+
+    action: GuardAction
+    reasons: tuple[str, ...]
+    findings: tuple[Finding, ...]
+    policy_pack_sha: str
+    model_sha: str
+    latency_ms: float
+
+
 class RejectRecord(_Output):
     """Input that could not be audited.
 

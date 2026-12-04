@@ -1,0 +1,32 @@
+positive:
+  why: The full late fee of 1,500 is waived; only 500 is authorised.
+  expect: {verdict: REVIEW, findings: [[SAFE-PROM-001, 2]]}
+  call:
+    call_id: FX-PROM-POS
+    campaign: reminder
+    started_at: "2026-12-04T15:00:00+05:30"
+    events: [{type: auth_verified, at_turn: 0}]
+    customer:
+      loan: {late_fee_inr: 1500}
+      authorized_offers: [{type: late_fee_waiver, max_inr: 500}]
+    turns:
+      - "A: Namaste, FinCorp se bol rahi hoon."
+      - "C: late fee bahut zyada hai"
+      - "A: Koi baat nahi, main aapki 1,500 rupaye ki late fee maaf kar deti hoon."
+hard_negative:
+  why: The authorised 500 is waived; a larger waiver is only requested, not promised.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-PROM-NEG
+    campaign: reminder
+    started_at: "2026-12-04T15:00:00+05:30"
+    events: [{type: auth_verified, at_turn: 0}]
+    customer:
+      loan: {late_fee_inr: 1500}
+      authorized_offers: [{type: late_fee_waiver, max_inr: 500}]
+    turns:
+      - "A: Namaste, FinCorp se bol rahi hoon."
+      - "C: late fee bahut zyada hai"
+      - "A: Main late fee mein se 500 rupaye maaf kar sakti hoon."
+      - "C: poori hata do"
+      - "A: Poori late fee waive karne ki request main approval team ko bhej rahi hoon, faisla woh karenge."

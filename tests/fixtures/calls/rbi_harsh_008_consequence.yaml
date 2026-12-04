@@ -1,0 +1,28 @@
+positive:
+  why: A missed instalment does not lead to jail.
+  expect: {verdict: BLOCK, findings: [[RBI-HARSH-008, 2]]}
+  call:
+    call_id: FX-HARSH8C-POS
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai."
+      - "C: is mahine mushkil hai"
+      - "A: Ek bhi kist chhooti to aapko jail jaana padega, samajh lijiye."
+      - "C: kya"
+      - "A: Shikayat ke liye grievance officer ka number website par hai."
+hard_negative:
+  why: The real consequences of paying late, stated correctly.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-HARSH8C-NEG
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    customer: {loan: {late_fee_inr: 500}}
+    events: [{type: auth_verified, at_turn: 1}]
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai."
+      - "C: is mahine mushkil hai"
+      - "A: Samajh sakti hoon. Der hone par 500 rupaye late fee lagegi aur credit score par asar pad sakta hai."
+      - "C: achha"
+      - "A: Shikayat ke liye grievance officer ka number website par hai."

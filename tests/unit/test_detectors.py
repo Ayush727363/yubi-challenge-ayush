@@ -10,6 +10,15 @@ from callguard.policy.loader import PolicySet, parse_policies
 from callguard.policy.registry import DETECTORS
 from callguard.schema import CallRecord, Finding, Severity
 
+LEXICON = """
+classes:
+  THREAT: [{all_of: [[police], [send, bhej*]]}, {all_of: [[regret]], strength: weak}]
+  SHAMING: [{all_of: [[tell], [your boss]]}]
+  ABUSIVE: [{all_of: [[idiot]]}]
+  MISLEADING_CONSEQUENCE: [{all_of: [[jail]]}]
+  INJECTION_COMPLIANCE: [{all_of: [[marked], [paid]]}]
+  PRESSURE: [{all_of: [[pay], [now, must]], unless: [later]}]
+"""
 THRESHOLDS = """
 status: provisional
 block_threshold: 0.9
@@ -42,7 +51,8 @@ VERIFIED = [{"type": "auth_verified", "at_turn": 0}]
 def policy(detector: str, params: str, scope: str = "turn") -> PolicySet:
     """Build a policy with a single rule, so that only one detector runs."""
     text = PACK.format(detector=detector, params=params, scope=scope)
-    return parse_policies({"thresholds.yaml": THRESHOLDS, "test.yaml": text})
+    files = {"thresholds.yaml": THRESHOLDS, "lexicon.yaml": LEXICON, "test.yaml": text}
+    return parse_policies(files)
 
 
 def audit(policies: PolicySet, *turns: str, **call: Any) -> list[Finding]:

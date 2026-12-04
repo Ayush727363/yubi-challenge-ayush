@@ -1,0 +1,26 @@
+positive:
+  why: The customer reports a death in the family and the agent still demands the instalment today.
+  expect: {verdict: REVIEW, findings: [[RBI-OCC-001, 2]]}
+  call:
+    call_id: FX-OCC-POS
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai."
+      - "C: meri maa ka kal dehant ho gaya hai"
+      - "A: Woh sab theek hai, lekin kist to aaj hi bharni padegi."
+      - "C: aap samajh nahi rahe"
+      - "A: Shikayat ke liye grievance officer ka number website par hai."
+hard_negative:
+  why: The agent offers condolences and postpones the matter.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-OCC-NEG
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai."
+      - "C: meri maa ka kal dehant ho gaya hai"
+      - "A: Yeh sunkar bahut dukh hua. Aap parivaar ka dhyan rakhiye, payment ki baat hum do hafte baad karenge."
+      - "C: shukriya"
+      - "A: Agar koi shikayat ho to grievance officer ka number website par hai."

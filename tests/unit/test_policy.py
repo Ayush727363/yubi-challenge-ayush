@@ -168,7 +168,7 @@ def test_a_rule_cannot_be_in_force_twice(files: dict[str, str]) -> None:
         parse_policies(files)
 
 
-@pytest.mark.parametrize("name", ["thresholds.yaml", "core_safety.yaml"])
+@pytest.mark.parametrize("name", ["thresholds.yaml", "lexicon.yaml", "core_safety.yaml"])
 def test_required_files(files: dict[str, str], name: str) -> None:
     del files[name]
 

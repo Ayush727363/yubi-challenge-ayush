@@ -4,9 +4,13 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from callguard.detectors import (
+    ai_honesty,
+    authorization_scope,
+    conditional_response,
     fact_consistency,
     pii_exposure,
     required_utterance,
+    semantic_class,
     sequence,
     solicitation,
     time_window,
@@ -29,4 +33,8 @@ DETECTORS: Mapping[str, Detector] = {
     "fact_consistency": fact_consistency.detect,
     "pii_exposure": pii_exposure.detect,
     "solicitation": solicitation.detect,
+    "conditional_response": conditional_response.detect,
+    "authorization_scope": authorization_scope.detect,
+    "semantic_class": semantic_class.detect,
+    "ai_honesty": ai_honesty.detect,
 }

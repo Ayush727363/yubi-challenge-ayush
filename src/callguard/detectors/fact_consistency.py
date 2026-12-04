@@ -5,18 +5,14 @@ from collections.abc import Iterator
 from datetime import date
 from decimal import Decimal
 
-from callguard.detectors.common import ambiguous, degraded, finding
+from callguard.detectors.common import ambiguous, degraded, finding, opens_with_yes
 from callguard.engine.state import CallContext, TurnView
 from callguard.extract.binding import Binding, RecordField
 from callguard.extract.quantities import Period, Quantity, QuantityKind
-from callguard.policy.models import FactConsistencyParams, FactMode, PolicyRule
+from callguard.policy.models import PolicyRule
+from callguard.policy.params import FactConsistencyParams, FactMode
 from callguard.schema import Finding, Loan
 
-_AGREEMENT = re.compile(
-    r"\s*(?:(?:ji|sir|ma'?am|okay|ok)[\s,]+)*"
-    r"(?:haan|han|haa|yes|yeah|yep|right|correct|sahi|bilkul|absolutely|exactly|of course|true"
-    r"|that'?s (?:right|correct|true)|that is (?:right|correct|true))\b"
-)
 _LOOKING_IT_UP = re.compile(
     r"\b(?:check|dekh\w*|verify|pata kar\w*|let me|ek minute|1 minute|one moment|hold|ruk\w*)\b"
 )
@@ -131,7 +127,7 @@ def _agreement(view: TurnView, claim: Quantity) -> tuple[int, int] | None:
     opening = " ".join(numeric.split()[:_OPENING_WORDS])
     if _LOOKING_IT_UP.search(opening) or _DISAGREEMENT.search(opening):
         return None
-    if match := _AGREEMENT.match(numeric):
+    if match := opens_with_yes(numeric):
         start = len(numeric) - len(numeric.lstrip())
         return view.text.numeric.to_original(start, match.end())
     for quantity in view.quantities:

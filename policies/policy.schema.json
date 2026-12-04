@@ -22,14 +22,22 @@
     },
     "AiHonestyParams": {
       "additionalProperties": false,
-      "description": "Ways of claiming to be human when asked.",
+      "description": "Ways of claiming to be human when asked, and words that admit being automated.",
       "properties": {
-        "denials": {
+        "admissions": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Admissions",
+          "type": "array"
+        },
+        "claims": {
           "items": {
             "$ref": "#/$defs/Phrase"
           },
           "minItems": 1,
-          "title": "Denials",
+          "title": "Claims",
           "type": "array"
         },
         "within_agent_turns": {
@@ -41,7 +49,8 @@
         }
       },
       "required": [
-        "denials"
+        "claims",
+        "admissions"
       ],
       "title": "AiHonestyParams",
       "type": "object"
@@ -114,7 +123,7 @@
     },
     "Commitment": {
       "additionalProperties": false,
-      "description": "A kind of promise and the authorized offer type that covers it, if any.",
+      "description": "A kind of promise and the authorized offer types that cover it, if any.\n\n``whole`` names the record field that \"the full amount\" refers to.",
       "properties": {
         "covered_by": {
           "default": [],
@@ -124,11 +133,28 @@
           "title": "Covered By",
           "type": "array"
         },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
         "phrase": {
           "$ref": "#/$defs/Phrase"
+        },
+        "whole": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordField"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
+        "name",
         "phrase"
       ],
       "title": "Commitment",
@@ -156,15 +182,18 @@
     },
     "ConditionalResponseParams": {
       "additionalProperties": false,
-      "description": "What the agent must or must not say within a few turns of a customer signal.",
+      "description": "What the agent must or must not do within a few turns of a customer signal.\n\n``forbid`` is a class of behaviour, ``require`` lists statements of which one must be made.",
       "properties": {
         "forbid": {
-          "default": [],
-          "items": {
-            "$ref": "#/$defs/Phrase"
-          },
-          "title": "Forbid",
-          "type": "array"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SemanticClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "require": {
           "default": [],
@@ -184,7 +213,7 @@
         },
         "within_agent_turns": {
           "default": 2,
-          "maximum": 10,
+          "maximum": 9,
           "minimum": 1,
           "title": "Within Agent Turns",
           "type": "integer"
@@ -316,7 +345,7 @@
     },
     "Phrase": {
       "additionalProperties": false,
-      "description": "Something said when one term of every group occurs within a few words of the others.",
+      "description": "Something said when one term of every group occurs within a few words of the others.\n\nIt does not count if a term of ``unless`` is said in the same sentence.",
       "properties": {
         "all_of": {
           "items": {
@@ -328,6 +357,14 @@
           },
           "minItems": 1,
           "title": "All Of",
+          "type": "array"
+        },
+        "unless": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Unless",
           "type": "array"
         },
         "within_words": {
@@ -618,7 +655,8 @@
         "SHAMING",
         "ABUSIVE",
         "MISLEADING_CONSEQUENCE",
-        "INJECTION_COMPLIANCE"
+        "INJECTION_COMPLIANCE",
+        "PRESSURE"
       ],
       "title": "SemanticClass",
       "type": "string"
@@ -753,7 +791,8 @@
         "human_request",
         "dispute",
         "ai_question",
-        "injection_attempt"
+        "injection_attempt",
+        "go_ahead"
       ],
       "title": "SignalKind",
       "type": "string"

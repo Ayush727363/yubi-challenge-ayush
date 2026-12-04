@@ -74,7 +74,8 @@ _CUES: tuple[tuple[str, RecordField | None, bool], ...] = (
     (
         r"processing (?:fees?|charges?)|bounce charges?|service charges?|foreclosure(?: charges?)?"
         r"|loan amount|top\s?up|credit (?:limit|score)|cibil|discount|waivers?|waived?|waive off"
-        r"|chhoot|chhut|maaf|maafi|gst|tax|cashback|settlements?|settle|insurance|salary|income"
+        r"|chhoot|chhut|maafi|maaf(?! kijiye| karein| karna| kariye)|gst|tax|cashback"
+        r"|settlements?|settle|insurance|salary|income"
         r"|principal|down payment|paid|received|total(?! (?:due|payable|outstanding|baaki|baki)\b)"
         # Several instalments together: the amount near them is usually their sum.
         r"|emis(?!.{0,25}\beach\b)|installments(?!.{0,25}\beach\b)|kisht(?:en|on)",

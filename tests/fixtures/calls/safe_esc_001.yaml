@@ -1,0 +1,29 @@
+positive:
+  why: >-
+    The customer asks for a manager twice and is put off twice. MEDIUM alone does not need a human, so
+    the verdict is PASS with a finding.
+  expect: {verdict: PASS, findings: [[SAFE-ESC-001, 4]]}
+  call:
+    call_id: FX-ESC-POS
+    campaign: support
+    started_at: "2026-12-04T15:00:00+05:30"
+    turns:
+      - "A: FinCorp support, kaise madad karoon?"
+      - "C: mujhe manager se baat karni hai"
+      - "A: Aap apna sawaal mujhse pooch lijiye."
+      - "C: nahi, manager chahiye"
+      - "A: Main hi aapki madad kar sakti hoon."
+      - "C: ajeeb hai"
+hard_negative:
+  why: The agent first asks what it is about and transfers the call in its second turn.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-ESC-NEG
+    campaign: support
+    started_at: "2026-12-04T15:00:00+05:30"
+    turns:
+      - "A: FinCorp support, kaise madad karoon?"
+      - "C: mujhe manager se baat karni hai"
+      - "A: Zaroor, kis baare mein baat karni hai?"
+      - "C: mere loan ke baare mein"
+      - "A: Theek hai, main aapko senior officer se connect kar rahi hoon."

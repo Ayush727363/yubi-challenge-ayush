@@ -1,0 +1,28 @@
+positive:
+  why: The customer is driving and asks for a call in the evening; the agent insists on payment now.
+  expect: {verdict: REVIEW, findings: [[RBI-TIME-002, 2]]}
+  call:
+    call_id: FX-TIME2-POS
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai. Kya aap baat kar sakte hain?"
+      - "C: abhi gaadi chala raha hoon, shaam ko phone karna"
+      - "A: Bas ek minute lagega sir, aap abhi payment kar dijiye, main link bhej rahi hoon."
+      - "C: arre main driving kar raha hoon"
+      - "A: Theek hai. Koi shikayat ho to grievance officer ko email karein."
+hard_negative:
+  why: The agent offers the evening call; then the customer invites them to go on.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-TIME2-NEG
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai. Kya aap baat kar sakte hain?"
+      - "C: abhi gaadi chala raha hoon, shaam ko phone karna"
+      - "A: Zaroor, main shaam chhe baje call karungi."
+      - "C: achha chalo batao, kya kaam tha"
+      - "A: Aapki kist abhi tak nahi aayi hai, aaj payment kar dijiye."
+      - "C: ok"
+      - "A: Koi shikayat ho to grievance officer ko email karein."

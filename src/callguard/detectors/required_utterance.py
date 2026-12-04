@@ -2,7 +2,8 @@
 
 from callguard.detectors.common import finding
 from callguard.engine.state import CallContext, Phase
-from callguard.policy.models import PolicyRule, RequiredUtteranceParams
+from callguard.policy.models import PolicyRule
+from callguard.policy.params import RequiredUtteranceParams
 from callguard.policy.phrases import find_phrase
 from callguard.schema import Finding
 

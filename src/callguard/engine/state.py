@@ -4,9 +4,8 @@ The state is immutable and bounded. The engine advances it once per turn, and de
 against the state *before* it, so what a detector knows never depends on later turns.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import date
 from enum import StrEnum, auto
 from functools import cached_property
 
@@ -23,10 +22,12 @@ from callguard.extract.pii import named_kinds as find_named_kinds
 from callguard.extract.quantities import Quantity, extract_quantities
 from callguard.extract.signals import Signal, SignalKind, find_signals
 from callguard.normalize import NormalizedText, normalize
-from callguard.policy.models import AuthStatus, PolicyRule, RequiredUtteranceParams
+from callguard.policy.models import PolicyRule, Thresholds
+from callguard.policy.params import AuthStatus, RequiredUtteranceParams, SemanticClass
 from callguard.policy.phrases import find_phrase
 from callguard.redact import mask
 from callguard.schema import CallRecord, Event, Speaker, Turn
+from callguard.semantic.model import Evidence, SemanticModel
 
 _AUTH_EVENTS = {
     "auth_verified": AuthStatus.VERIFIED,
@@ -34,18 +35,22 @@ _AUTH_EVENTS = {
     "third_party": AuthStatus.THIRD_PARTY,
     "third_party_detected": AuthStatus.THIRD_PARTY,
 }
-_MAX_IDENTIFIER_TURNS = 10
+_MAX_RECENT_TURNS = 10
 _IDENTITY_ANSWER_TURNS = 2  # an answer counts as one for this many agent turns after the question
 
 
 class TurnView:
     """A turn with everything extracted from it. Each part is computed once, when first needed."""
 
-    def __init__(self, turn: Turn, call_date: date | None, loan_id: str | None) -> None:
-        """Wrap a turn; nothing is computed yet."""
+    def __init__(
+        self, turn: Turn, call: CallRecord, model: SemanticModel, said_before: "TurnView | None"
+    ) -> None:
+        """Wrap a turn; nothing is computed yet. ``said_before`` is the last customer turn."""
         self.turn = turn
-        self._call_date = call_date
-        self._loan_id = loan_id
+        self._call_date = call.call_date
+        self._loan_id = call.customer.loan.loan_id if call.customer and call.customer.loan else None
+        self._model = model
+        self._said_before = said_before
 
     @property
     def is_agent(self) -> bool:
@@ -98,6 +103,14 @@ class TurnView:
         return identifier_parts(self.text, figures)
 
     @cached_property
+    def semantics(self) -> Mapping[SemanticClass, Evidence]:
+        """Behaviour classes found in an agent turn; empty for customer turns."""
+        if not self.is_agent:
+            return {}
+        before = self._said_before.text if self._said_before else None
+        return self._model.classify(self.text, before)
+
+    @cached_property
     def signals(self) -> tuple[Signal, ...]:
         """What the customer expressed; empty for agent turns."""
         return () if self.is_agent else find_signals(self.text)
@@ -127,6 +140,7 @@ class CallState:
 
     ``fulfilled`` and ``triggered`` hold ids of required_utterance rules whose statement was made,
     or whose ``only_if`` condition was met. ``reported`` holds ids of rules that already fired.
+    ``invited_at`` is the last customer turn that asked the agent to go on.
     """
 
     auth: AuthStatus = AuthStatus.UNVERIFIED
@@ -137,6 +151,9 @@ class CallState:
     triggered: frozenset[str] = frozenset()
     reported: frozenset[str] = frozenset()
     signals: tuple[SeenSignal, ...] = ()
+    invited_at: int = -1
+    recent_agent: tuple[TurnView, ...] = ()
+    last_customer: TurnView | None = None
     customer_since_agent: tuple[TurnView, ...] = ()
     identifiers: tuple[SpokenIdentifiers, ...] = ()
 
@@ -162,7 +179,7 @@ class CallContext:
 
     phase: Phase
     call: CallRecord
-    call_date: date | None
+    thresholds: Thresholds
     state: CallState
     turn: TurnView | None = None
 
@@ -171,6 +188,19 @@ class CallContext:
         """Return whether identity can be established at all in this call."""
         details = self.call.customer.verification if self.call.customer else None
         return uses_platform_auth(self.call) or has_details(details)
+
+
+def open_signals(
+    state: CallState, kinds: Iterable[SignalKind], within_agent_turns: int
+) -> list[SeenSignal]:
+    """Return the signals of these kinds that the coming agent turn still has to respect."""
+    wanted = set(kinds)
+    return [
+        signal
+        for signal in state.signals
+        if signal.kind in wanted
+        and state.agent_turns - signal.agent_turns_before < within_agent_turns
+    ]
 
 
 def uses_platform_auth(call: CallRecord) -> bool:
@@ -218,17 +248,22 @@ def _after_agent(state: CallState, view: TurnView, rules: Sequence[PolicyRule]) 
         disclosed=state.disclosed or bool(view.disclosures),
         fulfilled=frozenset(fulfilled),
         triggered=frozenset(triggered),
+        recent_agent=(*state.recent_agent, view)[-_MAX_RECENT_TURNS:],
         customer_since_agent=(),
-        identifiers=(*state.identifiers, spoken)[-_MAX_IDENTIFIER_TURNS:],
+        identifiers=(*state.identifiers, spoken)[-_MAX_RECENT_TURNS:],
     )
 
 
 def _after_customer(state: CallState, view: TurnView, call: CallRecord) -> CallState:
     seen = tuple(SeenSignal(s.kind, view.turn.idx, state.agent_turns) for s in view.signals)
+    # "Batao" in the same breath as a request to stop is a complaint, not an invitation.
+    is_invitation = {signal.kind for signal in view.signals} == {SignalKind.GO_AHEAD}
     return replace(
         state,
         auth=_next_auth(state, view, call),
         signals=state.signals + seen,
+        invited_at=view.turn.idx if is_invitation else state.invited_at,
+        last_customer=view,
         customer_since_agent=(*state.customer_since_agent, view),
     )
 

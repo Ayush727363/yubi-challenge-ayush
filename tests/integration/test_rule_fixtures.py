@@ -10,7 +10,7 @@ from typing import Any, NamedTuple
 import pytest
 
 from callguard.engine.auditor import audit_call
-from callguard.policy.loader import PolicySet, load_policies, parse_yaml
+from callguard.policy.loader import load_policies, parse_yaml
 from callguard.policy.registry import DETECTORS, ENGINE
 from callguard.schema import CallRecord, Verdict
 
@@ -45,25 +45,12 @@ def load_cases() -> list[Case]:
     return cases
 
 
-def implemented_only(policies: PolicySet) -> PolicySet:
-    """Leave out checks whose detector arrives in P3b; without this every call is degraded."""
-    packs = []
-    for pack in policies.packs:
-        rules = []
-        for rule in pack.rules:
-            checks = tuple(c for c in rule.checks if c.detector in {*DETECTORS, ENGINE})
-            if checks:
-                rules.append(rule.model_copy(update={"checks": checks}))
-        packs.append(pack.model_copy(update={"rules": tuple(rules)}))
-    return PolicySet(tuple(packs), policies.thresholds, policies.sha256)
-
-
 def fired(verdict: Verdict) -> set[tuple[str, int | None]]:
     """Return the rules that fired and the turns they fired at."""
     return {(finding.rule_id, finding.turn_idx) for finding in verdict.findings}
 
 
-POLICIES = implemented_only(load_policies(ROOT / "policies"))
+POLICIES = load_policies(ROOT / "policies")
 CASES = load_cases()
 
 
@@ -75,17 +62,22 @@ def test_fixture_call(case: Case) -> None:
     assert verdict.verdict == case.verdict
 
 
-def test_every_implemented_rule_has_both_kinds_of_call() -> None:
+def rule_of(case_name: str) -> str:
+    """Return the rule a file is about: ``rbi_harsh_008_consequence`` gives RBI-HARSH-008."""
+    stem = case_name.rsplit("-", 1)[0]
+    parts = stem.split("_")
+    return "-".join(parts[: 2 if parts[0] == "sys" else 3]).upper()
+
+
+def test_every_rule_has_both_kinds_of_call() -> None:
     rules = {rule.id for rule in POLICIES.rules_for(None, None)} - {"FACT-AMBIGUOUS"}
-    files = {path.stem.upper().replace("_", "-").removesuffix("-001") for path in CALLS.iterdir()}
 
-    assert {rule_id.removesuffix("-001") for rule_id in rules} == files
-    assert len(CASES) == 2 * len(files)
+    for kind in ("positive", "hard_negative"):
+        assert {rule_of(case.name) for case in CASES if case.name.endswith(f"-{kind}")} == rules
 
 
-@pytest.mark.xfail(strict=True, reason="behavioural detectors arrive in P3b")
 def test_every_shipped_rule_has_a_detector() -> None:
-    rules = load_policies(ROOT / "policies").rules_for(None, None)
+    rules = POLICIES.rules_for(None, None)
     used = {check.detector for rule in rules for check in rule.checks}
 
     assert used <= {*DETECTORS, ENGINE}
@@ -102,7 +94,7 @@ def main() -> None:
             ok = fired(verdict) == case.findings and verdict.verdict == case.verdict
             rules = ", ".join(sorted({f.rule_id for f in verdict.findings})) or "-"
             columns += [verdict.verdict.value, rules + ("" if ok else "  <-- UNEXPECTED")]
-        rule_id = stem.upper().replace("_", "-")
+        rule_id = rule_of(f"{stem}-x")
         print(f"{rule_id:15} {columns[0]:8} {columns[1]:33} {columns[2]:13} {columns[3]}")
 
 

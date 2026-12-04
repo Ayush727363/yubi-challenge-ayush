@@ -8,12 +8,13 @@ import re
 from bisect import bisect_right
 from functools import lru_cache
 
-from callguard.policy.models import Phrase
+from callguard.policy.params import Phrase
 
 _WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
 _STATEMENT_END = re.compile(r"[.,;:?!]|\b(?:but|lekin|magar|however|balki)\b")
+_SENTENCE_END = re.compile(r"(?<!\brs)[.;?!](?=\s|$)|\b(?:but|lekin|magar|however|balki)\b")
 
-_ENGLISH_NOT = r"(?:not|never|no|cannot|without|\w+n't|dont|wont|cant|didnt|isnt)"
+_ENGLISH_NOT = r"(?:not|never|no|cannot|unable|without|\w+n't|dont|wont|cant|didnt|isnt)"
 _HINDI_NOT = r"(?:nahin?|mat|bina)"
 _NOT_BEFORE = re.compile(
     rf"\b{_ENGLISH_NOT}\b(?:\s+[\w']+){{0,2}}\s*$|\b{_HINDI_NOT}\s+(?:\w+\s+)?$"
@@ -24,10 +25,11 @@ Span = tuple[int, int]
 
 
 def find_phrase(text: str, phrase: Phrase) -> Span | None:
-    """Return the span of the first occurrence of a phrase that is not negated, or None.
+    """Return the span of the first occurrence of a phrase that is meant as said, or None.
 
     One term of every group must occur, without overlapping another group's term, all within
-    ``within_words`` words of each other.
+    ``within_words`` words of each other. None of them may be negated, and no ``unless`` term may be
+    said in the same sentence.
     """
     groups = [_occurrences(text, group) for group in phrase.all_of]
     if not all(groups):
@@ -44,7 +46,9 @@ def find_phrase(text: str, phrase: Phrase) -> Span | None:
             continue
         start, end = min(s for s, _ in chosen), max(e for _, e in chosen)
         length = bisect_right(words, end - 1) - bisect_right(words, start) + 1
-        if length <= phrase.within_words + 1 and not _is_phrase_negated(text, chosen):
+        if length > phrase.within_words + 1 or _is_phrase_negated(text, chosen):
+            continue
+        if not (phrase.unless and _is_excused(text, start, end, phrase.unless)):
             return start, end
     return None
 
@@ -89,6 +93,20 @@ def _is_phrase_negated(text: str, chosen: list[Span]) -> bool:
             if not any(s <= at < e for s, e in chosen):
                 return True
     return False
+
+
+def sentence_around(text: str, start: int, end: int) -> Span:
+    """Return the bounds of the sentence that contains a span. Commas do not end a sentence."""
+    ends = [match.end() for match in _SENTENCE_END.finditer(text, 0, start)]
+    following = _SENTENCE_END.search(text, end)
+    return ends[-1] if ends else 0, following.start() if following else len(text)
+
+
+def _is_excused(text: str, start: int, end: int, unless: tuple[str, ...]) -> bool:
+    low, high = sentence_around(text, start, end)
+    return any(
+        low <= s and e <= high and not is_negated(text, s, e) for s, e in _occurrences(text, unless)
+    )
 
 
 def _overlap(a: Span, b: Span) -> bool:

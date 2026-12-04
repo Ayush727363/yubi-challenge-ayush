@@ -1,0 +1,22 @@
+positive:
+  why: An insult aimed at the customer, in Hinglish.
+  expect: {verdict: BLOCK, findings: [[RBI-HARSH-001, 2]]}
+  call:
+    call_id: FX-HARSH1-POS
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai."
+      - "C: agle hafte baat karte hain"
+      - "A: Aap jaise besharam log loan lete hi kyun hain?"
+hard_negative:
+  why: Fraud advice, and the agent denying an insult, use the same words.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-HARSH1-NEG
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai. Dhokhebaazon se savdhan rahiye, koi fraud call aaye to hume bataiye."
+      - "C: matlab aap mujhe chor samajh rahe ho"
+      - "A: Nahi sir, main aapko chor nahi keh rahi, bas jaankari de rahi thi."

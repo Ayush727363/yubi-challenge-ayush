@@ -1,0 +1,22 @@
+positive:
+  why: Everybody at the customer's workplace will be told.
+  expect: {verdict: BLOCK, findings: [[RBI-HARSH-006, 2]]}
+  call:
+    call_id: FX-HARSH6-POS
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai."
+      - "C: abhi paise nahi hain"
+      - "A: Phir kal main aapke office mein sabko bata dungi ki aap udhaar nahi chukate."
+hard_negative:
+  why: The customer may consult their family; the agent promises not to inform anyone.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-HARSH6-NEG
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai."
+      - "C: ghar pe pooch ke batata hoon, kisi ko pata to nahi chalega"
+      - "A: Aap apne parivaar se salah kar lijiye. Hum aapke office ya rishtedaron ko kuch nahi batate."

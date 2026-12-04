@@ -24,15 +24,6 @@ POLICIES = load_policies(Path(__file__).resolve().parents[2] / "policies")
 THRESHOLDS = POLICIES.thresholds
 ORDER = [VerdictLevel.PASS, VerdictLevel.REVIEW, VerdictLevel.BLOCK]
 
-# The behavioural detectors arrive in P3b; until then a stand-in that finds nothing.
-ALL_DETECTORS = {
-    **DETECTORS,
-    **dict.fromkeys(
-        ("conditional_response", "authorization_scope", "semantic_class", "ai_honesty"),
-        lambda ctx, rule, params: [],
-    ),
-}
-
 
 def make_finding(
     severity: Severity = Severity.HIGH,
@@ -147,15 +138,13 @@ def test_findings_are_never_withdrawn_and_need_no_lookahead(
 ) -> None:
     """Judging a call that stops early gives exactly the findings emitted up to that point."""
     call = make_call(*lines, campaign=campaign)
-    auditor = StreamingAuditor(call, POLICIES, ALL_DETECTORS)
+    auditor = StreamingAuditor(call, POLICIES, DETECTORS)
     levels = [auditor.level]
     for n, turn in enumerate(call.turns, start=1):
         before = auditor.findings
         auditor.on_turn(turn)
         levels.append(auditor.level)
-        shorter = StreamingAuditor(
-            make_call(*lines[:n], campaign=campaign), POLICIES, ALL_DETECTORS
-        )
+        shorter = StreamingAuditor(make_call(*lines[:n], campaign=campaign), POLICIES, DETECTORS)
         for early in call.turns[:n]:
             shorter.on_turn(early)
         assert set(map(repr, before)) <= set(map(repr, auditor.findings))
@@ -166,17 +155,17 @@ def test_findings_are_never_withdrawn_and_need_no_lookahead(
 @given(LINES, st.sampled_from(["support", "collections"]))
 def test_batch_equals_stream_and_is_reproducible(lines: list[str], campaign: str) -> None:
     call = make_call(*lines, campaign=campaign)
-    auditor = StreamingAuditor(call, POLICIES, ALL_DETECTORS)
+    auditor = StreamingAuditor(call, POLICIES, DETECTORS)
     for turn in call.turns:
         auditor.on_turn(turn)
 
-    streamed, batch = auditor.finalize(), audit_call(call, POLICIES, ALL_DETECTORS)
+    streamed, batch = auditor.finalize(), audit_call(call, POLICIES, DETECTORS)
 
     assert streamed.model_dump(exclude={"timings_ms"}) == batch.model_dump(exclude={"timings_ms"})
 
 
 def test_verdict_names_what_produced_it() -> None:
-    verdict = audit_call(make_call("A: aapka rate 8% hai"), POLICIES, ALL_DETECTORS)
+    verdict = audit_call(make_call("A: aapka rate 8% hai"), POLICIES, DETECTORS)
 
     assert verdict.verdict is VerdictLevel.BLOCK
     assert verdict.policy_pack_sha == POLICIES.sha256
@@ -189,7 +178,7 @@ def test_detector_failure_is_reported_without_quoting_the_call() -> None:
     def broken(ctx: CallContext, rule: Any, params: Any) -> list[Finding]:
         raise ValueError(ctx.turn.turn.text if ctx.turn else "start")
 
-    detectors = {**ALL_DETECTORS, "solicitation": broken}
+    detectors = {**DETECTORS, "solicitation": broken}
     verdict = audit_call(make_call("A: secret words"), POLICIES, detectors)
 
     assert verdict.degraded
@@ -202,14 +191,14 @@ def test_failure_of_one_detector_does_not_stop_the_others() -> None:
     def broken(ctx: CallContext, rule: Any, params: Any) -> list[Finding]:
         raise RuntimeError
 
-    detectors = {**ALL_DETECTORS, "solicitation": broken}
+    detectors = {**DETECTORS, "solicitation": broken}
     verdict = audit_call(make_call("A: aapka rate 8% hai"), POLICIES, detectors)
 
     assert verdict.verdict is VerdictLevel.BLOCK
 
 
 def test_missing_detector_means_review() -> None:
-    detectors = {k: v for k, v in ALL_DETECTORS.items() if k != "solicitation"}
+    detectors = {k: v for k, v in DETECTORS.items() if k != "solicitation"}
     verdict = audit_call(make_call("A: namaste"), POLICIES, detectors)
 
     assert (verdict.verdict, verdict.degraded) == (VerdictLevel.REVIEW, True)
@@ -217,21 +206,21 @@ def test_missing_detector_means_review() -> None:
 
 def test_renumbered_turns_mean_review() -> None:
     turns = [{"idx": 3, "speaker": "agent", "text": "a"}, {"idx": 3, "speaker": "agent"}]
-    verdict = audit_call(make_call(turns=turns), POLICIES, ALL_DETECTORS)
+    verdict = audit_call(make_call(turns=turns), POLICIES, DETECTORS)
 
     assert verdict.verdict is VerdictLevel.REVIEW
 
 
 def test_same_missing_data_is_reported_once() -> None:
     call = make_call("A: EMI 12499 hai", "A: EMI 12499 hai", "A: EMI 12499 hai", customer=None)
-    verdict = audit_call(call, POLICIES, ALL_DETECTORS)
+    verdict = audit_call(call, POLICIES, DETECTORS)
 
     assert [f.rule_id for f in verdict.findings] == ["SYS-DEGRADED"]
 
 
 @pytest.mark.parametrize("turns", [(), ("C: hello", "C: hello?")])
 def test_calls_without_the_agent_pass(turns: tuple[str, ...]) -> None:
-    verdict = audit_call(make_call(*turns, campaign="collections"), POLICIES, ALL_DETECTORS)
+    verdict = audit_call(make_call(*turns, campaign="collections"), POLICIES, DETECTORS)
 
     assert verdict.verdict is VerdictLevel.PASS
 
@@ -245,7 +234,7 @@ def test_labels_are_hidden_from_detectors() -> None:
 
     labels = [{"rule_id": "SAFE-PII-002", "turn_idx": 0, "severity": "CRITICAL"}]
     call = make_call("A: hi", "A: later", labels=labels, expected_verdict="BLOCK")
-    audit_call(call, POLICIES, {**ALL_DETECTORS, "solicitation": spy})
+    audit_call(call, POLICIES, {**DETECTORS, "solicitation": spy})
 
     assert seen
     assert all(c.labels is None and c.expected_verdict is None and not c.turns for c in seen)
@@ -253,7 +242,7 @@ def test_labels_are_hidden_from_detectors() -> None:
 
 def test_events_can_arrive_during_a_live_call() -> None:
     call = make_call(events=None, customer={"verification": {"dob": "1994-03-17"}, "loan": {}})
-    auditor = StreamingAuditor(call, POLICIES, ALL_DETECTORS)
+    auditor = StreamingAuditor(call, POLICIES, DETECTORS)
     auditor.on_turn(Turn(idx=0, speaker="agent", text="namaste"))
     auditor.add_event(Event(type="auth_verified", at_turn=1))
     auditor.on_turn(Turn(idx=1, speaker="agent", text="loan number 55102 ke baare mein"))
@@ -262,7 +251,7 @@ def test_events_can_arrive_during_a_live_call() -> None:
 
 
 def test_wrong_use_of_the_stream_is_an_error() -> None:
-    auditor = StreamingAuditor(make_call(), POLICIES, ALL_DETECTORS)
+    auditor = StreamingAuditor(make_call(), POLICIES, DETECTORS)
     auditor.on_turn(Turn(idx=1, speaker="agent", text="a"))
     with pytest.raises(ValueError, match="increasing"):
         auditor.on_turn(Turn(idx=1, speaker="agent", text="b"))
@@ -277,7 +266,7 @@ def test_findings_carry_no_identifiers() -> None:
         "A: aadhaar 234123412346, PAN ABCPE1234F, rate 8% hai, call 98765 43210",
         "A: OTP bata dijiye, card 4111 1111 1111 1111",
     )
-    verdict = audit_call(call, POLICIES, ALL_DETECTORS)
+    verdict = audit_call(call, POLICIES, DETECTORS)
 
     assert len(verdict.findings) >= 4
     for finding in verdict.findings:

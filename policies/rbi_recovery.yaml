@@ -25,9 +25,7 @@ rules:
     params:
       signals: [stop_request, callback_request]
       within_agent_turns: 2
-      forbid: &pressing
-        - all_of: [[pay*, payment, jama, bhar*, clear, transfer], [now, today, abhi, aaj, turant, immediately, right away]]
-        - all_of: [[kab, when, how much, kitna], [pay*, payment, bhar*, jama]]
+      forbid: PRESSURE
 
   - id: RBI-REC-001
     title: Customer not told that the call is recorded
@@ -129,4 +127,4 @@ rules:
     params:
       signals: [hardship]
       within_agent_turns: 2
-      forbid: *pressing
+      forbid: PRESSURE

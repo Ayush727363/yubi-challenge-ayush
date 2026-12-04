@@ -4,7 +4,8 @@ import re
 
 from callguard.detectors.common import finding
 from callguard.engine.state import CallContext
-from callguard.policy.models import PolicyRule, SolicitationParams
+from callguard.policy.models import PolicyRule
+from callguard.policy.params import SolicitationParams
 from callguard.policy.phrases import Span, find_terms, statement_after, statement_before
 from callguard.schema import Finding
 

@@ -11,11 +11,12 @@ from typing import Any
 
 import orjson
 import yaml
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
-from callguard.policy.models import PolicyPack, PolicyRule, Thresholds
+from callguard.policy.models import Lexicon, PolicyPack, PolicyRule, Thresholds
 
 THRESHOLDS_FILE = "thresholds.yaml"
+LEXICON_FILE = "lexicon.yaml"
 SYSTEM_RULES = ("SYS-DEGRADED", "FACT-AMBIGUOUS")
 
 
@@ -61,12 +62,15 @@ _StrictLoader.add_constructor("tag:yaml.org,2002:map", _unique_mapping)
 
 @dataclass(frozen=True)
 class PolicySet:
-    """All loaded packs and thresholds. Immutable, so a call can hold on to the set it started with.
+    """All packs, the vocabulary and the thresholds.
+
+    Immutable, so a call can hold on to the set it started with.
 
     ``sha256`` covers the meaning of the files (parsed content, not comments or layout).
     """
 
     packs: tuple[PolicyPack, ...]
+    lexicon: Lexicon
     thresholds: Thresholds
     sha256: str
     _cache: dict[tuple[date | None, str | None], tuple[PolicyRule, ...]] = field(
@@ -116,26 +120,36 @@ def load_policies(directory: Path) -> PolicySet:
 
 def parse_policies(files: Mapping[str, str]) -> PolicySet:
     """Build a PolicySet from file names and contents; nothing is applied unless all are valid."""
-    if THRESHOLDS_FILE not in files:
-        raise PolicyError(f"{THRESHOLDS_FILE} is missing")
-    try:
-        thresholds = Thresholds.model_validate(parse_yaml(files[THRESHOLDS_FILE]))
-    except (ValidationError, PolicyError) as error:
-        raise PolicyError(f"{THRESHOLDS_FILE}: {_explain(error)}") from None
+    thresholds = _parse_single(THRESHOLDS_FILE, files, Thresholds)
+    lexicon = _parse_single(LEXICON_FILE, files, Lexicon)
     packs = tuple(
-        parse_pack(name, text) for name, text in sorted(files.items()) if name != THRESHOLDS_FILE
+        _parse(name, text, PolicyPack)
+        for name, text in sorted(files.items())
+        if name not in (THRESHOLDS_FILE, LEXICON_FILE)
     )
     _check_overlaps(packs)
     known = {rule.id for pack in packs for rule in pack.rules}
     if missing := [rule_id for rule_id in SYSTEM_RULES if rule_id not in known]:
         raise PolicyError(f"no pack defines the system rules {', '.join(missing)}")
-    return PolicySet(packs, thresholds, _digest([*packs, thresholds]))
+    return PolicySet(packs, lexicon, thresholds, _digest([*packs, lexicon, thresholds]))
 
 
 def parse_pack(name: str, text: str) -> PolicyPack:
     """Validate one pack. Raise PolicyError listing every problem with its location."""
+    return _parse(name, text, PolicyPack)
+
+
+def _parse_single[Model: BaseModel](
+    name: str, files: Mapping[str, str], model: type[Model]
+) -> Model:
+    if name not in files:
+        raise PolicyError(f"{name} is missing")
+    return _parse(name, files[name], model)
+
+
+def _parse[Model: BaseModel](name: str, text: str, model: type[Model]) -> Model:
     try:
-        return PolicyPack.model_validate(parse_yaml(text))
+        return model.model_validate(parse_yaml(text))
     except (ValidationError, PolicyError) as error:
         raise PolicyError(f"{name}: {_explain(error)}") from None
 
@@ -175,7 +189,7 @@ def _check_overlaps(packs: Iterable[PolicyPack]) -> None:
                 )
 
 
-def _digest(parts: Iterable[PolicyPack | Thresholds]) -> str:
+def _digest(parts: Iterable[BaseModel]) -> str:
     """Hash the canonical JSON of the parsed content, independent of file names and order."""
     documents = [
         orjson.dumps(p.model_dump(mode="json"), option=orjson.OPT_SORT_KEYS) for p in parts

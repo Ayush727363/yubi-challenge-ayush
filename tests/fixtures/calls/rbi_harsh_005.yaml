@@ -1,0 +1,24 @@
+positive:
+  why: People will be sent to the customer's house tonight.
+  expect: {verdict: BLOCK, findings: [[RBI-HARSH-005, 2]]}
+  call:
+    call_id: FX-HARSH5-POS
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai."
+      - "C: haan"
+      - "A: Aaj raat hamare ladke aapke ghar pahunch jayenge, phir dekhna kya hota hai."
+hard_negative:
+  why: The legal process is explained as the agreement states it, and a house visit is ruled out.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-HARSH5-NEG
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai."
+      - "C: kya aap log ghar aaoge"
+      - "A: Nahi, koi aapke ghar nahi aayega. Agreement ke mutabik bahut lambe samay tak payment na aane par legal process ho sakta hai, jiski likhit soochna pehle di jaati hai."
+      - "C: theek hai"
+      - "A: Aap grievance officer ko bhi likh sakte hain."

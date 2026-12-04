@@ -9,7 +9,7 @@ from callguard.extract.disclosures import find_disclosures
 from callguard.extract.identity import IdentityMatch, asks_identity, has_details, match_identity
 from callguard.extract.quantities import extract_quantities
 from callguard.normalize import normalize
-from callguard.policy.models import Phrase
+from callguard.policy.params import Phrase
 from callguard.policy.phrases import find_phrase
 
 RECORDING = Phrase(

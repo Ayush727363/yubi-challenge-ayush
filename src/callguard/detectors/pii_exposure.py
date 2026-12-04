@@ -12,7 +12,8 @@ from callguard.extract.pii import (
     pan_shaped,
     pan_valid,
 )
-from callguard.policy.models import PiiExposureParams, PolicyRule
+from callguard.policy.models import PolicyRule
+from callguard.policy.params import PiiExposureParams
 from callguard.schema import Finding, Severity
 
 _MAX_IDENTIFIER = 19

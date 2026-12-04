@@ -9,9 +9,9 @@ from callguard.engine.state import CallContext, CallState, Phase, TurnView, adva
 from callguard.engine.verdict import decide, sort_key
 from callguard.policy.loader import PolicySet
 from callguard.policy.registry import DETECTORS, ENGINE, Detector
-from callguard.schema import CallRecord, Event, Finding, Turn, Verdict, VerdictLevel
-
-NO_MODEL = "none"  # model_sha until the semantic tier exists
+from callguard.schema import CallRecord, Event, Finding, Speaker, Turn, Verdict, VerdictLevel
+from callguard.semantic.lexicon import LexiconModel
+from callguard.semantic.model import SemanticModel
 
 
 class StreamingAuditor:
@@ -23,12 +23,20 @@ class StreamingAuditor:
     """
 
     def __init__(
-        self, call: CallRecord, policy: PolicySet, detectors: Mapping[str, Detector] = DETECTORS
+        self,
+        call: CallRecord,
+        policy: PolicySet,
+        detectors: Mapping[str, Detector] = DETECTORS,
+        model: SemanticModel | None = None,
     ) -> None:
-        """Start a call from its metadata. Turns and labels in ``call`` are ignored."""
+        """Start a call from its metadata. Turns and labels in ``call`` are ignored.
+
+        Without a model, the vocabulary of the policy decides the semantic classes.
+        """
         self._call = call.model_copy(update={"turns": (), "labels": None, "expected_verdict": None})
         self._policy = policy
         self._detectors = detectors
+        self._model = model or LexiconModel(policy.lexicon)
         self._rules = policy.rules_for(call.call_date, call.campaign)
         self._events = list(call.events or ())
         self._state = CallState()
@@ -36,11 +44,12 @@ class StreamingAuditor:
         self._last_idx = -1
         self._verdict: Verdict | None = None
         started = perf_counter()
-        opening = self._unavailable_detectors()
+        self._unavailable = self._unavailable_detectors()
+        opening = list(self._unavailable)
         if "turn_idx_renumbered" in call.warnings:
             # The order of turns is known but events and answers can no longer be placed reliably.
             opening.append(degraded(None, "turn indices were invalid"))
-        self._record(opening + self._run(Phase.START))
+        self._record(opening + self._run(Phase.START, self._state))
         self._seconds = perf_counter() - started
 
     @property
@@ -65,25 +74,47 @@ class StreamingAuditor:
 
     def on_turn(self, turn: Turn) -> list[Finding]:
         """Judge the next turn and return the new findings."""
-        if self._verdict is not None:
-            raise RuntimeError("the call is already finalized")
-        if turn.idx <= self._last_idx:
-            raise ValueError("turns must arrive with increasing idx")
+        self._check_next(turn)
         started = perf_counter()
         self._last_idx = turn.idx
-        self._apply_events(turn.idx)
-        loan = self._call.customer.loan if self._call.customer else None
-        view = TurnView(turn, self._call.call_date, loan.loan_id if loan else None)
-        new = self._record(self._run(Phase.TURN, view))
+        self._state = apply_events(self._state, self._due_events(turn.idx))
+        self._events = [event for event in self._events if (event.at_turn or 0) > turn.idx]
+        view = TurnView(turn, self._call, self._model, self._state.last_customer)
+        new = self._record(self._run(Phase.TURN, self._state, view))
         self._state = advance(self._state, view, self._call, self._rules)
         self._seconds += perf_counter() - started
         return new
+
+    def preview(self, text: str) -> tuple[Finding, ...]:
+        """Judge what the agent is about to say, without changing anything.
+
+        Only this utterance is judged, and completely: rules that fired before can fire again, and a
+        check that is impossible for lack of data is reported each time.
+        """
+        turn = Turn(idx=self._last_idx + 1, speaker=Speaker.AGENT, text=text)
+        self._check_next(turn)
+        state = apply_events(self._state, self._due_events(turn.idx)).with_reported(frozenset())
+        view = TurnView(turn, self._call, self._model, state.last_customer)
+        found = [*self._unavailable, *self._run(Phase.TURN, state, view)]
+        completed = [self._complete(finding) for finding in found]
+        unique = [f for i, f in enumerate(completed) if f not in completed[:i]]
+        return tuple(sorted(unique, key=sort_key))
+
+    @property
+    def policy(self) -> PolicySet:
+        """The policy this call is judged by, from start to end."""
+        return self._policy
+
+    @property
+    def model_sha(self) -> str:
+        """Identifier of the semantic model in use."""
+        return self._model.sha
 
     def finalize(self) -> Verdict:
         """Judge the duties that were due by the end of the call and return the verdict."""
         if self._verdict is None:
             started = perf_counter()
-            self._record(self._run(Phase.END))
+            self._record(self._run(Phase.END, self._state))
             is_degraded = self._is_degraded
             level, score = decide(self._findings, self._policy.thresholds, degraded=is_degraded)
             self._seconds += perf_counter() - started
@@ -93,7 +124,7 @@ class StreamingAuditor:
                 risk_score=score,
                 findings=self.findings,
                 policy_pack_sha=self._policy.sha256,
-                model_sha=NO_MODEL,
+                model_sha=self.model_sha,
                 engine_version=__version__,
                 degraded=is_degraded,
                 timings_ms={"total": round(self._seconds * 1000, 3)},
@@ -104,15 +135,20 @@ class StreamingAuditor:
     def _is_degraded(self) -> bool:
         return any(finding.rule_id == DEGRADED for finding in self._findings)
 
-    def _apply_events(self, turn_idx: int) -> None:
-        """Apply events up to this turn in time order; one without a turn counts from the start."""
-        due = [event for event in self._events if (event.at_turn or 0) <= turn_idx]
-        self._events = [event for event in self._events if (event.at_turn or 0) > turn_idx]
-        self._state = apply_events(self._state, sorted(due, key=lambda e: e.at_turn or 0))
+    def _check_next(self, turn: Turn) -> None:
+        if self._verdict is not None:
+            raise RuntimeError("the call is already finalized")
+        if turn.idx <= self._last_idx:
+            raise ValueError("turns must arrive with increasing idx")
 
-    def _run(self, phase: Phase, view: TurnView | None = None) -> list[Finding]:
+    def _due_events(self, turn_idx: int) -> list[Event]:
+        """Return events up to this turn in time order; one without a turn counts from the start."""
+        due = [event for event in self._events if (event.at_turn or 0) <= turn_idx]
+        return sorted(due, key=lambda event: event.at_turn or 0)
+
+    def _run(self, phase: Phase, state: CallState, view: TurnView | None = None) -> list[Finding]:
         """Run every check. A detector that fails degrades the call; it does not stop the audit."""
-        context = CallContext(phase, self._call, self._call.call_date, self._state, view)
+        context = CallContext(phase, self._call, self._policy.thresholds, state, view)
         findings = []
         for rule in self._rules:
             for check in rule.checks:

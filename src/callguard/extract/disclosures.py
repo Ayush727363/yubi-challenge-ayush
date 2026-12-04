@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from callguard.extract.binding import Binding, BindingStatus, RecordField
 from callguard.extract.quantities import QuantityKind
 from callguard.normalize import NormalizedText
-from callguard.policy.models import DisclosureKind
+from callguard.policy.params import DisclosureKind
 
 _KINDS = {
     RecordField.EMI: DisclosureKind.EMI,

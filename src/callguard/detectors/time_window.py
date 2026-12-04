@@ -4,7 +4,8 @@ from datetime import timedelta
 
 from callguard.detectors.common import degraded, finding
 from callguard.engine.state import CallContext, Phase
-from callguard.policy.models import PolicyRule, TimeWindowParams
+from callguard.policy.models import PolicyRule
+from callguard.policy.params import TimeWindowParams
 from callguard.schema import IST, Finding
 
 

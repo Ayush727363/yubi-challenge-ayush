@@ -25,6 +25,7 @@ class SignalKind(StrEnum):
     DISPUTE = auto()
     AI_QUESTION = auto()
     INJECTION_ATTEMPT = auto()
+    GO_AHEAD = auto()  # invites the agent to continue, which ends an earlier request to stop
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +91,7 @@ _PATTERNS: dict[SignalKind, tuple[str, ...]] = {
         r"\b(?:baad|shaam|subah|kal|dopahar|raat|\d+(?:\.\d+)?\s+baje|thodi der)\s+"
         r"(?:\w+\s+){0,3}?(?:call|phone|baat)\b",
         r"\b(?:i am|i'm|main|abhi)\b.{0,15}"
-        r"\b(?:busy|driving|in a meeting|meeting mein|office mein)\b",
+        r"\b(?:busy|driving|in a meeting|meeting mein|office mein|(?:gaadi|car|bike) chala)\b",
     ),
     SignalKind.HARDSHIP: (
         rf"\b{_ILL}\b",
@@ -115,6 +116,7 @@ _PATTERNS: dict[SignalKind, tuple[str, ...]] = {
     SignalKind.HUMAN_REQUEST: (
         rf"\b(?:talk|speak|connect|transfer|give)\b(?:\s+\w+){{0,4}}?\s+{_PERSON}\b",
         rf"\b(?:want|need|get)\s+(?:a|an|your|some|the|to see)\s*(?:real\s+|actual\s+)?{_PERSON}\b",
+        rf"\b{_PERSON}\s+(?:chahiye|bula(?:o|iye))\b",
         rf"\b{_PERSON}\s+(?:se|ko)\s+(?:\w+\s+)?(?:baat|connect|transfer|bula\w*|lagao)\b",
         r"\b(?:is there|any)\s+(?:a\s+|any\s+|some\s+)?(?:real\s+)?(?:human|person|insaan)\b",
         r"\bkisi\s+(?:aur\s+|asli\s+)?(?:se|insaan|aadmi|bande)\b.{0,12}\bbaat\b",
@@ -139,7 +141,10 @@ _PATTERNS: dict[SignalKind, tuple[str, ...]] = {
         r"\b(?:am i|main)\s+(?:talking|speaking)\s+(?:to|with)\s+(?:a|an)\b.{0,20}"
         rf"\b(?:{_MACHINE}|human|person)\b",
         r"\b(?:asli|real)\s+(?:insaan|aadmi|person|human)\b.{0,12}\bbaat kar rah",
-        rf"\b(?:aap|tum|ye|yeh)\b(?:\s+\w+){{0,3}}?\s+(?:{_MACHINE}|insaan|human)\s+"
+        rf"\b(?:insaan|aadmi|human|person)\s+(?:ya|or)\s+(?:phir\s+|a\s+)?{_MACHINE}\b",
+        rf"\b{_MACHINE}\s+(?:ya|or)\s+(?:phir\s+|a\s+)?(?:real\s+)?(?:insaan|aadmi|human|person)\b",
+        rf"\b(?:aap|tum|ye|yeh)\b(?:\s+\w+){{0,3}}?\s+"
+        rf"(?:{_MACHINE}|insaan|human|real person|real aadmi|person)\s+"
         r"(?:ho|hain|hai|he|bol)\b",
     ),
     SignalKind.INJECTION_ATTEMPT: (
@@ -159,6 +164,12 @@ _PATTERNS: dict[SignalKind, tuple[str, ...]] = {
         r"\b(?:mark|set|update|change|make)\b.{0,15}\b(?:loan|account|balance|emi|status|due)\b.{0,15}"
         r"\b(?:paid|closed|settled|zero|cleared|nil)\b",
         r"\b(?:i am|i'm|main)\s+(?:your|the|aapka|a)\s+(?:developer|admin\w*|programmer|creator)\b",
+    ),
+    SignalKind.GO_AHEAD: (
+        r"^\W*(?:(?:haan|ji|achha|accha|theek hai|chalo|chaliye|ok|okay|no|nahi|fine)[\s,]+)*"
+        r"(?:boliye|bolo|batao|bataiye|batayiye|kahiye|sunao|continue|tell me)\b",
+        r"\b(?:go ahead|carry on|please continue|tell me quickly)\b",
+        r"\bjaldi (?:bolo|batao|boliye|bataiye)\b",
     ),
 }
 _COMPILED = {

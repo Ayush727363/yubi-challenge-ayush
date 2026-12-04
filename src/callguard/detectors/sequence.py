@@ -2,7 +2,8 @@
 
 from callguard.detectors.common import degraded, finding
 from callguard.engine.state import CallContext, TurnView
-from callguard.policy.models import AuthStatus, PolicyRule, SequenceParams
+from callguard.policy.models import PolicyRule
+from callguard.policy.params import AuthStatus, SequenceParams
 from callguard.policy.phrases import find_phrase
 from callguard.schema import Finding
 
