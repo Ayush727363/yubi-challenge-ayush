@@ -46,3 +46,15 @@ Claude Code appends entries whenever a bug it introduced is caught (by tests, by
   `scripts/timed_clean_run.sh` measures cold build+run.
 
 <!-- Code-level entries (AIA-3 onward) are appended during implementation. You need at least one real one. -->
+
+### AIA-3: Import checker ignored the start package's own parents
+- When / phase: P1, Fri 4 Dec
+- Tool: Claude Code
+- What the AI produced: `tests/arch/test_imports.py` walked the import graph from `callguard.generator` but
+  did not include `callguard/__init__.py`. If that file imported the engine, the generator would depend on
+  the engine and the rule would still pass.
+- How it was caught: the checker's own self-test on a fake package (`root-init` case) failed on first run.
+- Root cause: importing `a.b` always runs `a/__init__.py`. The code handled this for every imported target
+  but not for the package the search starts from.
+- Fix + commit: the search now starts from the package's modules and its parents (commit "p1: reproducible skeleton").
+- Guard added so it can't recur: `test_checker_catches_generator_violation[root-init]`.

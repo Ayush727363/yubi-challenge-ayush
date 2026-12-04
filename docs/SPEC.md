@@ -414,9 +414,11 @@ Console (single page, 4 tabs, dark professional look, no build tools):
   image digest; `uv sync --frozen --no-group training` (dev group **included** so `make test` works
   in-container; training group excluded). Non-root user. `ENV PYTHONHASHSEED=0 OMP_NUM_THREADS=1`. Default CMD =
   `callguard run-all`. `.dockerignore` excludes .git, training/, reports/, caches.
-- `make run` = `docker build -t callguard . && docker run --rm --network none -v ./reports:/app/reports callguard`
-  (**`--network none` proves offline**).
-- `scripts/timed_clean_run.sh` — prunes builder cache + image, times `make run`, writes timing.json.
+- `make run` = `scripts/run.sh`: `docker build -t callguard .` → `docker run --name cg-run --network none callguard`
+  (**`--network none` proves offline**) → `docker cp cg-run:/app/reports/. reports/` → remove the container.
+  No bind mount: `-v` breaks on Windows paths with spaces. A failed run keeps its exit code and leaves no container.
+- `scripts/timed_clean_run.sh` — prunes **all** builder cache + our image + both base images (asks first unless
+  `CONFIRM=yes`), times `make run`, writes timing.json, fails above 180 s.
 
 ## 17. SUBMISSION.md (≤ 800 words, exact 8 sections; `tests/docs/test_submission.py` enforces)
 Word budget: 1 Problem 60 · 2 Approach & trade-offs 120 · 3 UI 60 · 4 Architecture & formulation 160 ·

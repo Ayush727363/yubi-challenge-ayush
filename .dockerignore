@@ -1,0 +1,30 @@
+# Not needed in the image
+.git
+.gitattributes
+.gitignore
+.claude
+docs
+training
+/*.md
+Makefile
+Dockerfile
+.dockerignore
+
+# Generated output and local state
+reports
+data/generated
+.venv
+.env
+**/*.db
+**/*.db-shm
+**/*.db-wal
+
+# Caches
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.hypothesis
+**/.coverage*
+htmlcov

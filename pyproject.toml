@@ -1,0 +1,78 @@
+[project]
+name = "callguard"
+version = "0.1.0"
+description = "Validation framework that continuously audits autonomous AI voice agents."
+requires-python = "==3.12.*"
+# Direct dependencies are exact; uv.lock pins every transitive package by hash.
+dependencies = [
+    "fastapi==0.165.1",
+    "numpy==2.5.5",
+    "onnxruntime==1.32.0",
+    "orjson==3.13.0",
+    "pydantic==2.14.4",
+    "pyyaml==6.0.4",
+    "rich==15.0.0",
+    "tokenizers==0.23.3",
+    "typer==0.29.3",
+    "uvicorn==0.55.0",
+]
+
+[project.scripts]
+callguard = "callguard.cli:app"
+
+[dependency-groups]
+dev = [
+    "httpx==0.29.0",
+    "hypothesis==6.170.28",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "pytest-xdist==3.8.0",
+    "ruff==0.17.6",
+]
+# Offline model training only. Never installed in the runtime image.
+training = [
+    "huggingface-hub==2.6.0",
+    "onnx==1.23.2",
+    "scikit-learn==1.9.1",
+]
+
+[build-system]
+# uv.lock does not cover build backends. uv_build has no dependencies of its own, so this one
+# pin is the whole build environment. Keep it equal to the uv version in the Dockerfile.
+requires = ["uv_build==0.10.2"]
+build-backend = "uv_build"
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "--import-mode=importlib"]
+xfail_strict = true
+markers = [
+    "slow: long-running test, excluded from `make test-fast`",
+    "invariants: system invariant I1-I14 from docs/SPEC.md section 9",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ANN", "D1", "S", "PTH"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D103"] # pytest uses assert; test names are the documentation
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src/callguard"]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# These libraries ship without type information.
+module = ["onnxruntime.*", "yaml.*"]
+ignore_missing_imports = true

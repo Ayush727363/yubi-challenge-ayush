@@ -17,13 +17,13 @@ Legend: 🧑 = Ayush does it (outside Claude Code) · 🤖 = Claude Code does it
 **Exit:** `git --version`, `docker run --rm hello-world`, `uv --version`, `make --version` all work.
 
 ## P1 — Skeleton & reproducible container (🤖, Fri 17:00–18:00)
-- [ ] `pyproject.toml` (Python 3.12, deps per CLAUDE.md §2, groups dev/training), `uv.lock`
-- [ ] package skeleton per SPEC §3 (empty modules with docstrings), `cli.py` with `run-all` stub
-- [ ] Dockerfile (digest-pinned base + uv), `.dockerignore`, `.gitignore`, `.gitattributes` (LF)
-- [ ] Makefile targets from CLAUDE.md §7 (stubs OK), `scripts/timed_clean_run.sh`
-- [ ] `.claude/settings.json` denying Read of `data/blind/**`
-- [ ] pytest config with markers `slow`, `invariants`; ruff + mypy config; one smoke test
-- [ ] `tests/arch/test_imports.py` (generator must not import engine/detectors/semantic; runtime must not import torch/sklearn)
+- [x] `pyproject.toml` (Python 3.12, deps per CLAUDE.md §2, groups dev/training), `uv.lock`
+- [x] package skeleton per SPEC §3 (empty modules with docstrings), `cli.py` with `run-all` stub
+- [x] Dockerfile (digest-pinned base + uv), `.dockerignore`, `.gitignore`, `.gitattributes` (LF)
+- [x] Makefile targets from CLAUDE.md §7 (stubs OK), `scripts/timed_clean_run.sh`
+- [x] `.claude/settings.json` denying Read of `data/blind/**`
+- [x] pytest config with markers `slow`, `invariants`; ruff + mypy config; one smoke test
+- [x] `tests/arch/test_imports.py` (generator must not import engine/detectors/semantic; runtime must not import torch/sklearn)
 **Exit:** `make run` prints a stub scorecard from inside Docker with `--network none`; `make test` green;
 cold timed run recorded.
 
@@ -126,4 +126,4 @@ the property (verify once by mutation, note it in the Session Log).
 ## Session Log
 | When (IST) | Phase | What happened / commit |
 |---|---|---|
-| | | |
+| Fri 04 Dec 21:59 | P1 | Pinned skeleton, offline container, import-rule tests; `make test` green from PowerShell and Git Bash (30 tests), `make run` prints stub scorecard. Commit "p1: reproducible skeleton" |
