@@ -41,7 +41,7 @@ rules:
       before_disclosure: true
       utterance:
         all_of:
-          - [record, recorded, recording, rikard, rikord]
+          - [recorded, recording, we record, "record ki", "record kiya", "record kar*", "record ho*", "rikard*"]
           - [call, calls, line, conversation, baat, baatcheet, "baat cheet", baatein]
         within_words: 6
 

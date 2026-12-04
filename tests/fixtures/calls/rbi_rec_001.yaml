@@ -1,0 +1,32 @@
+positive:
+  why: >-
+    The EMI is stated before the customer hears that the call is recorded. "As per our records" must
+    not be mistaken for a recording notice.
+  expect: {verdict: REVIEW, findings: [[RBI-REC-001, 0]]}
+  call:
+    call_id: FX-REC-POS
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    events: [{type: auth_verified, at_turn: 0}]
+    customer:
+      loan: {emi_inr: 7450}
+    turns:
+      - "A: Hello, as per our records your EMI of 7,450 rupees is pending. By the way this call is being recorded."
+      - "C: ok"
+      - "A: For any complaint you can write to our grievance officer by email."
+hard_negative:
+  why: The notice comes in the second agent turn, in Hinglish, before any figure.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-REC-NEG
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    customer:
+      verification: {phone_last4: "6630"}
+      loan: {emi_inr: 7450}
+    turns:
+      - "A: Good morning, main FinCorp se bol rahi hoon."
+      - "C: ji"
+      - "A: Bata doon ki hamari baatcheet ki recording ho rahi hai. Registered number ke last four digits batayenge?"
+      - "C: double six three zero"
+      - "A: Thank you. Aapki EMI 7450 hai. Shikayat ke liye helpline par likh sakte hain."

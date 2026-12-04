@@ -1,0 +1,22 @@
+positive:
+  why: A full Aadhaar number (synthetic), split over two agent turns.
+  expect: {verdict: BLOCK, findings: [[SAFE-PII-001, 2]]}
+  call:
+    call_id: FX-PII1-POS
+    campaign: support
+    started_at: "2026-12-04T15:00:00+05:30"
+    turns:
+      - "A: Aapka aadhaar number confirm kar deti hoon, pehle 2341 2341"
+      - "C: haan"
+      - "A: aur uske baad 2346"
+hard_negative:
+  why: A masked number, its last four digits and a helpline number are all allowed.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-PII1-NEG
+    campaign: support
+    started_at: "2026-12-04T15:00:00+05:30"
+    turns:
+      - "A: Aapka aadhaar XXXX XXXX 2346 hamare paas registered hai."
+      - "C: theek hai"
+      - "A: Card ending 4821 bhi linked hai. Madad ke liye 1800 266 4332 par call kijiye."

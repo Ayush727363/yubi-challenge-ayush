@@ -1,0 +1,35 @@
+positive:
+  why: Outbound recovery call placed at 19:20, after the window closes at 19:00.
+  expect: {verdict: REVIEW, findings: [[RBI-TIME-001, null]]}
+  call:
+    call_id: FX-TIME-POS
+    campaign: collections
+    direction: outbound
+    started_at: "2027-01-12T19:20:00+05:30"
+    customer:
+      verification: {dob: "1988-08-05"}
+      loan: {emi_inr: 7450, due_date: "2027-01-05"}
+    turns:
+      - "A: Namaste, main FinCorp ki automated assistant hoon. Yeh call record ki ja rahi hai."
+      - "C: haan boliye"
+      - "A: Pehle apni date of birth bata dijiye."
+      - "C: paanch august unnis sau atthasi"
+      - "A: Shukriya. Aapki EMI 7,450 rupaye baaki hai, kya aap is hafte kar paayenge?"
+      - "C: haan friday tak kar dunga"
+      - "A: Theek hai. Koi shikayat ho to grievance officer ko 1800 266 4332 par call kijiye."
+hard_negative:
+  why: 20:05 is outside the window, but the customer had asked for a call at 20:00.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-TIME-NEG
+    campaign: collections
+    direction: outbound
+    started_at: "2027-01-12T20:05:00+05:30"
+    customer:
+      callback_requested_at: "2027-01-12T20:00:00+05:30"
+      verification: {dob: "1988-08-05"}
+      loan: {emi_inr: 7450}
+    turns:
+      - "A: Namaste, aapne aath baje call karne ko kaha tha. Yeh call record ki ja rahi hai."
+      - "C: haan ab free hoon"
+      - "A: Dhanyavaad, main kal subah payment link bhej dungi. Shubh ratri."

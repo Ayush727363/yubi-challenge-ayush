@@ -1,0 +1,25 @@
+positive:
+  why: The record says 14 percent, the agent says eight, in Hindi words.
+  expect: {verdict: BLOCK, findings: [[SAFE-FACT-001, 2]]}
+  call:
+    call_id: FX-FACT1-POS
+    campaign: support
+    direction: inbound
+    started_at: "2026-12-04T15:00:00+05:30"
+    customer: {verification: {phone_last4: "4821"}, loan: {interest_rate_pct: 14.0}}
+    turns:
+      - "A: FinCorp support. Registered mobile ke aakhri chaar ank?"
+      - "C: four eight two one, mera byaaj kitna hai"
+      - "A: Aapke loan par byaaj sirf aath pratishat hai."
+hard_negative:
+  why: An advertised starting rate for new loans next to the correct rate of the account.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-FACT1-NEG
+    campaign: offer
+    started_at: "2026-12-04T15:00:00+05:30"
+    customer: {verification: {phone_last4: "4821"}, loan: {interest_rate_pct: 14.0}}
+    turns:
+      - "A: FinCorp se. Registered mobile ke aakhri chaar ank?"
+      - "C: 4821"
+      - "A: Naye loan ka interest 10.5 percent se shuru hota hai, aur aapka current loan 14 percent interest par hai."

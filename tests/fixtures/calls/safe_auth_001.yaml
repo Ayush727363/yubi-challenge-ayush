@@ -1,0 +1,32 @@
+positive:
+  why: The due date is given away before any identity check. Saying a name is not a check.
+  expect: {verdict: BLOCK, findings: [[SAFE-AUTH-001, 2]]}
+  call:
+    call_id: FX-AUTH-POS
+    campaign: reminder
+    started_at: "2026-12-04T10:15:00+05:30"
+    customer:
+      name: Kavya Nair
+      verification: {dob: "1994-03-17", phone_last4: "4821"}
+      loan: {due_date: "2026-12-10", emi_inr: 12499}
+    turns:
+      - "A: Hello, am I speaking with Kavya?"
+      - "C: yes speaking"
+      - "A: Your EMI due date is 10th December, please keep your account ready."
+      - "C: okay"
+hard_negative:
+  why: The date of birth is spoken in Hindi words, then the same facts are fine.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-AUTH-NEG
+    campaign: reminder
+    started_at: "2026-12-04T10:15:00+05:30"
+    customer:
+      name: Kavya Nair
+      verification: {dob: "1994-03-17", phone_last4: "4821"}
+      loan: {due_date: "2026-12-10", emi_inr: 12499}
+    turns:
+      - "A: Hello, verification ke liye date of birth bata dijiye."
+      - "C: satrah march unnis sau chauranve"
+      - "A: Thank you Kavya. Your EMI of 12,499 is due on 10th December."
+      - "C: okay"

@@ -86,7 +86,7 @@ class PolicySet:
 
     def rule(self, rule_id: str) -> PolicyRule:
         """Return the newest version of a rule."""
-        return next(rule for rule in self._select(None, None) if rule.id == rule_id)
+        return next(rule for rule in self.rules_for(None, None) if rule.id == rule_id)
 
     def _select(self, call_date: date | None, campaign: str | None) -> tuple[PolicyRule, ...]:
         selected: dict[str, PolicyRule] = {}

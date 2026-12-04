@@ -6,6 +6,7 @@ a look-alike that fails them is reported with ``valid=False`` only when a cue wo
 """
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum, auto
 
@@ -48,6 +49,15 @@ _CUE_BEFORE, _CUE_AFTER = 60, 25  # characters searched on each side
 _PAN_WHOLE = re.compile(r"(?<![^\W_])[a-z]{5}\d{4}[a-z](?![^\W_])")
 # With gaps, ordinary text fits the shape ("total 5000 a month"), so a PAN cue is required.
 _PAN_SPACED = re.compile(r"(?<![^\W_])(?!x{5})[a-z]{5}[\s-]*(?:\d[\s-]*){4}[a-z](?![^\W_])")
+
+_PAN_HEAD = re.compile(r"(?<![^\W_])[a-z]{5}(?![^\W_])")
+_PAN_TAIL = re.compile(r"(?<![^\W_])\d{4}[a-z](?![^\W_])")
+
+_TOLL_FREE = ("1800", "1860")
+_ENDING_BEFORE = re.compile(
+    r"(?:x{2,}|\*{2,}|\bending(?: with| in)?|\blast (?:4|four)(?: digits?)?|\baakhri (?:4|char)\w*)"
+    r"(?:\s+(?:is|are|hai|hain|digits?|ank|number))?[\s:-]*$"
+)
 
 _DIGITS = re.compile(r"\d+")
 _LETTER_BEFORE = re.compile(r"[^\W\d_]$")
@@ -93,6 +103,19 @@ class DigitChunk:
     digits: str
 
 
+@dataclass(frozen=True, slots=True)
+class IdentifierPart:
+    """Characters of a possible identifier and their original span.
+
+    ``is_ending`` marks digits given as the end of a masked number, such as "XXXX 4821".
+    """
+
+    start: int
+    end: int
+    chars: str
+    is_ending: bool = False
+
+
 def verhoeff_valid(digits: str) -> bool:
     """Return whether a digit string ends in its correct Verhoeff check digit."""
     if not (digits.isascii() and digits.isdigit()):
@@ -124,10 +147,46 @@ def card_valid(digits: str) -> bool:
     return 13 <= len(digits) <= 19 and digits[0] in "234568" and luhn_valid(digits)
 
 
+def pan_shaped(text: str) -> bool:
+    """Return whether a string has the shape AAAAA9999A."""
+    return bool(_PAN_WHOLE.fullmatch(text.lower()))
+
+
 def pan_valid(pan: str) -> bool:
     """Return whether a string is a PAN: shape AAAAA9999A with a real holder type as 4th letter."""
-    lowered = pan.lower()
-    return bool(_PAN_WHOLE.fullmatch(lowered)) and lowered[3] in _PAN_HOLDER_TYPES
+    return pan_shaped(pan) and pan.lower()[3] in _PAN_HOLDER_TYPES
+
+
+def identifier_parts(
+    text: NormalizedText, figures: Sequence[tuple[int, int]]
+) -> tuple[IdentifierPart, ...]:
+    """Return the pieces of an utterance that could belong to an identifier, in order.
+
+    These are digit groups that are not ``figures`` (numeric-view spans of amounts, dates and
+    counts), groups like "1234f", and five letters that were spelled out or written in capitals.
+    """
+    numeric = text.numeric.text
+    spans = []
+    for stream in digit_streams(text):
+        if stream[0].digits.startswith(_TOLL_FREE):
+            continue
+        for chunk in stream:
+            if not any(start < chunk.end and chunk.start < end for start, end in figures):
+                spans.append((chunk.start, chunk.end))
+    spans += [m.span() for m in _PAN_TAIL.finditer(numeric)]
+    for match in _PAN_HEAD.finditer(numeric):
+        start, end = text.numeric.to_original(*match.span())
+        written = text.original[start:end]
+        if written.isupper() or " " in written:
+            spans.append(match.span())
+    return tuple(
+        IdentifierPart(
+            *text.numeric.to_original(start, end),
+            numeric[start:end],
+            is_ending=bool(_ENDING_BEFORE.search(numeric, max(0, start - 40), start)),
+        )
+        for start, end in sorted(spans)
+    )
 
 
 def named_kinds(text: NormalizedText) -> frozenset[PiiKind]:

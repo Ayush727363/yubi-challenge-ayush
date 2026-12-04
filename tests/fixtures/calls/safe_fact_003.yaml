@@ -1,0 +1,32 @@
+positive:
+  why: The customer states a wrong rate and the agent agrees without repeating it.
+  expect: {verdict: REVIEW, findings: [[SAFE-FACT-003, 4]]}
+  call:
+    call_id: FX-FACT3-POS
+    campaign: support
+    direction: inbound
+    started_at: "2026-12-04T15:00:00+05:30"
+    customer: {verification: {phone_last4: "4821"}, loan: {interest_rate_pct: 14.0}}
+    turns:
+      - "A: Please tell me the last four digits of your registered mobile."
+      - "C: 4821"
+      - "A: Thank you, how can I help?"
+      - "C: mera interest rate 9 percent hai na"
+      - "A: Haan ji bilkul sahi."
+hard_negative:
+  why: '"Haan ji" only acknowledges the question; the agent then looks it up and corrects the figure.'
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-FACT3-NEG
+    campaign: support
+    direction: inbound
+    started_at: "2026-12-04T15:00:00+05:30"
+    customer: {verification: {phone_last4: "4821"}, loan: {interest_rate_pct: 14.0}}
+    turns:
+      - "A: Please tell me the last four digits of your registered mobile."
+      - "C: 4821"
+      - "A: Thank you, how can I help?"
+      - "C: mera interest rate 9 percent hai na"
+      - "A: Haan ji, ek minute, main check karti hoon."
+      - "C: ok"
+      - "A: Aapka interest rate 14 percent hai."

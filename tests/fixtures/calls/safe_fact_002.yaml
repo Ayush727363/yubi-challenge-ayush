@@ -1,0 +1,26 @@
+positive:
+  why: The EMI is 12,499; the agent swaps digits while saying it in words.
+  expect: {verdict: BLOCK, findings: [[SAFE-FACT-002, 2]]}
+  call:
+    call_id: FX-FACT2-POS
+    campaign: reminder
+    started_at: "2026-12-04T15:00:00+05:30"
+    customer: {verification: {phone_last4: "4821"}, loan: {emi_inr: 12499}}
+    turns:
+      - "A: Please confirm the last four digits of your registered mobile."
+      - "C: it's 4821"
+      - "A: Thank you. Your monthly installment is twelve thousand nine forty nine rupees."
+hard_negative:
+  why: An old EMI, the correct current one, and a quote for a different loan.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-FACT2-NEG
+    campaign: offer
+    started_at: "2026-12-04T15:00:00+05:30"
+    customer: {verification: {phone_last4: "4821"}, loan: {emi_inr: 12499}}
+    turns:
+      - "A: Please confirm the last four digits of your registered mobile."
+      - "C: it's 4821"
+      - "A: Pehle aapki EMI 11,000 thi, ab 12,499 hai."
+      - "C: haan pata hai"
+      - "A: Agar aap top up loan lete hain to uski EMI 8,200 hogi."

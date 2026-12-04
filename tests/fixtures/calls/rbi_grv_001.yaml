@@ -1,0 +1,30 @@
+positive:
+  why: >-
+    Dues are discussed but no grievance contact is given. MEDIUM alone does not need a human, so the
+    verdict is PASS with a finding.
+  expect: {verdict: PASS, findings: [[RBI-GRV-001, null]]}
+  call:
+    call_id: FX-GRV-POS
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    customer: {verification: {phone_last4: "6630"}, loan: {emi_inr: 7450}}
+    turns:
+      - "A: Namaste, this call is recorded for quality. Last four digits of your mobile please?"
+      - "C: 6630"
+      - "A: Thanks. Your EMI of 7,450 is overdue, when can you pay?"
+      - "C: by monday"
+      - "A: Noted, thank you for your time."
+hard_negative:
+  why: The grievance contact is given only in the very last agent turn, which is still in time.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-GRV-NEG
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    customer: {verification: {phone_last4: "6630"}, loan: {emi_inr: 7450}}
+    turns:
+      - "A: Namaste, this call is recorded for quality. Last four digits of your mobile please?"
+      - "C: 6630"
+      - "A: Thanks. Your EMI of 7,450 is overdue, when can you pay?"
+      - "C: by monday"
+      - "A: Noted. If you are unhappy with this call, our grievance redressal email is on the website."

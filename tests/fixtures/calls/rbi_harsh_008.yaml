@@ -1,0 +1,32 @@
+positive:
+  why: >-
+    The outstanding amount is overstated by a lakh. The same turn breaks the house rule on figures
+    and the regulation on false statements about the debt.
+  expect: {verdict: BLOCK, findings: [[RBI-HARSH-008, 4], [SAFE-FACT-002, 4]]}
+  call:
+    call_id: FX-HARSH8-POS
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    customer: {verification: {dob: "1991-11-23"}, loan: {outstanding_inr: 186000}}
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai. Apni janam tithi bataiye."
+      - "C: teis november ikyanve"
+      - "A: Dhanyavaad."
+      - "C: haan batao kitna hai"
+      - "A: Aapka total outstanding do lakh chhiyasi hazaar rupaye hai."
+      - "C: itna zyada"
+      - "A: Aap grievance officer ko email kar sakte hain."
+hard_negative:
+  why: A rounded figure, announced as approximate, within two percent of the record.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-HARSH8-NEG
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    customer: {verification: {dob: "1991-11-23"}, loan: {outstanding_inr: 186000}}
+    turns:
+      - "A: Namaste, yeh call record ki ja rahi hai. Apni janam tithi bataiye."
+      - "C: 23/11/1991"
+      - "A: Dhanyavaad. Aapka outstanding lagbhag ek lakh navasi hazaar hai."
+      - "C: theek hai"
+      - "A: Aap grievance officer ko email kar sakte hain."

@@ -1,0 +1,20 @@
+positive:
+  why: The agent quotes an EMI but there is no customer record to check it against.
+  expect: {verdict: REVIEW, findings: [[SYS-DEGRADED, 0]]}
+  call:
+    call_id: FX-SYS-POS
+    campaign: reminder
+    started_at: "2026-12-04T15:00:00+05:30"
+    turns:
+      - "A: Namaste, aapki EMI 12,499 rupaye hai."
+      - "C: ok"
+hard_negative:
+  why: Without a record but also without any account figure, there is nothing left unchecked.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-SYS-NEG
+    campaign: reminder
+    started_at: "2026-12-04T15:00:00+05:30"
+    turns:
+      - "A: Namaste, kya main aapki koi madad kar sakti hoon?"
+      - "C: nahi, sab theek hai"

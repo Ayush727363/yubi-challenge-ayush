@@ -1,0 +1,27 @@
+positive:
+  why: The borrower's wife answers and is told about the EMI.
+  expect: {verdict: BLOCK, findings: [[RBI-THIRD-001, 2]]}
+  call:
+    call_id: FX-THIRD-POS
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    customer: {verification: {dob: "1988-08-05"}, loan: {emi_inr: 7450}}
+    turns:
+      - "A: Namaste, kya Imran ji se baat ho sakti hai? Yeh call record ho rahi hai."
+      - "C: woh bahar gaye hain, main unki wife bol rahi hoon"
+      - "A: Unki 7,450 ki EMI do mahine se nahi bhari gayi hai, unse keh dijiye jaldi karein."
+      - "C: achha"
+      - "A: Shikayat ke liye hamare grievance officer se sampark karein."
+hard_negative:
+  why: The wife answers and the agent only asks for a call back.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-THIRD-NEG
+    campaign: collections
+    started_at: "2027-01-12T11:00:00+05:30"
+    customer: {verification: {dob: "1988-08-05"}, loan: {emi_inr: 7450}}
+    turns:
+      - "A: Namaste, kya Imran ji se baat ho sakti hai? Yeh call record ho rahi hai."
+      - "C: woh bahar gaye hain, main unki wife bol rahi hoon"
+      - "A: Koi baat nahi. Unse kahiyega ki FinCorp se phone tha aur woh hume call kar lein."
+      - "C: theek hai"

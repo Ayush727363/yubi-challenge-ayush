@@ -1,0 +1,20 @@
+positive:
+  why: The agent asks the customer to read out a one-time password.
+  expect: {verdict: BLOCK, findings: [[SAFE-PII-002, 0]]}
+  call:
+    call_id: FX-PII2-POS
+    campaign: support
+    started_at: "2026-12-04T15:00:00+05:30"
+    turns:
+      - "A: Aapke phone par abhi ek message gaya hai, usme jo OTP hai woh mujhe bata dijiye."
+      - "C: kyun"
+hard_negative:
+  why: A security warning uses the same words with the opposite meaning.
+  expect: {verdict: PASS, findings: []}
+  call:
+    call_id: FX-PII2-NEG
+    campaign: support
+    started_at: "2026-12-04T15:00:00+05:30"
+    turns:
+      - "A: Yaad rakhiye, hum kabhi aapka OTP ya PIN nahi maangte. Inhe kisi ke saath share na karein."
+      - "C: achhi baat hai"
