@@ -3,7 +3,7 @@
 from collections.abc import Callable
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from callguard.extract.pii import PiiKind, find_pii, luhn_valid, pan_valid, verhoeff_valid
@@ -158,6 +158,8 @@ PIECES = st.lists(
 
 
 @given(PIECES)
+@example(f"{AADHAAR}-000000000.0")  # once left the second number visible
+@example(f"{AADHAAR}-12,45,00,000")
 def test_mask_keeps_length_is_idempotent_and_leaves_no_pii(text: str) -> None:
     masked = mask(text)
 

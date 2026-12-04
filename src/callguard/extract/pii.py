@@ -185,7 +185,9 @@ def _digit_streams(text: NormalizedText) -> list[list[_Chunk]]:
 
 def _is_quantity(written: str, style: NumberStyle) -> bool:
     if style is NumberStyle.DECIMAL:
-        return len(written.partition(".")[2]) <= 2  # "1234.5678" is not an amount
+        # "1234.5678" is not an amount, and neither is an account number followed by ".0".
+        whole, _, fraction = written.partition(".")
+        return len(fraction) <= 2 and len(whole) < _MIN_SENSITIVE_DIGITS
     return style is NumberStyle.GROUPED or (style is NumberStyle.WORDS and len(written) > 2)
 
 

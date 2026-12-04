@@ -1,7 +1,11 @@
 """Command-line entry point for CallGuard."""
 
+import io as stdio
 import os
 import platform
+import re
+import sys
+from collections import Counter, defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
@@ -12,8 +16,12 @@ from rich.console import Console
 from rich.table import Table
 
 from callguard import __version__
+from callguard.io import load
+from callguard.schema import RejectRecord
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
+io_app = typer.Typer(no_args_is_help=True, help="Inspect input files.")
+app.add_typer(io_app, name="io")
 
 # Report sections and the PLAN phase that implements each one.
 _PENDING_SECTIONS = {
@@ -27,8 +35,10 @@ _PENDING_SECTIONS = {
 @app.callback()
 def main() -> None:
     """Audit AI voice agent calls against declarative safety policies."""
-    # An explicit callback keeps `run-all` a named subcommand: typer would otherwise
-    # collapse a one-command app and reject `callguard run-all`.
+    # Windows consoles may default to a legacy code page that cannot print rupee signs or Hindi.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, stdio.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")
 
 
 @app.command("run-all")
@@ -44,6 +54,42 @@ def run_all(
     path.write_bytes(orjson.dumps(report, option=orjson.OPT_INDENT_2 | orjson.OPT_APPEND_NEWLINE))
     _print_scorecard(report, Console())
     typer.echo(f"Wrote {path.as_posix()}")
+
+
+@io_app.command("validate")
+def io_validate(
+    file: Annotated[Path, typer.Argument(help="JSONL file or plain-text transcript.")],
+) -> None:
+    """Check a file against the schema and print only counts and error types.
+
+    Never prints transcript text, field values, call ids or unknown keys, so it is safe to run on a
+    held-out set. Exits 1 if any record was rejected and 2 if the file cannot be read.
+    """
+    valid = 0
+    warnings: Counter[str] = Counter()
+    errors: defaultdict[str, list[int]] = defaultdict(list)
+    rejected = 0
+    try:
+        for record in load(file):
+            if isinstance(record, RejectRecord):
+                rejected += 1
+                for error in record.errors:
+                    errors[re.sub(r"\d+", "*", error)].append(record.line_no)
+            else:
+                valid += 1
+                warnings.update(record.warnings)
+    except OSError as error:
+        typer.echo(f"Cannot read the file: {type(error).__name__}", err=True)
+        raise typer.Exit(2) from None
+    typer.echo(f"records {valid + rejected}  valid {valid}  rejected {rejected}")
+    for warning, count in sorted(warnings.items()):
+        typer.echo(f"warning  {warning} x{count}")
+    for error_type, lines in sorted(errors.items()):
+        unique = sorted(set(lines))
+        shown = ", ".join(map(str, unique[:10])) + (", ..." if len(unique) > 10 else "")
+        typer.echo(f"error    {error_type} x{len(lines)} (lines {shown})")
+    if rejected:
+        raise typer.Exit(1)
 
 
 def _stub_report() -> dict[str, Any]:

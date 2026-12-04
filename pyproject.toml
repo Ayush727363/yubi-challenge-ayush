@@ -66,7 +66,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ANN", "D1", "S", "PTH"]
 ignore = ["RUF001", "RUF002", "RUF003", "SIM905"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "D103"] # pytest uses assert; test names are the documentation
+"tests/**" = ["S101", "D103", "ANN401"] # pytest asserts; names document tests; fixtures take Any
 
 [tool.mypy]
 python_version = "3.12"
