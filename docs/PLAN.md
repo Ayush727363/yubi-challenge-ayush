@@ -1,0 +1,129 @@
+# CallGuard — Build Plan & Progress
+
+Deadline: **Sun 06 Dec 2026, 17:00 IST** (hard). Internal freeze **14:00 IST**.
+Each phase has a time box, deliverables, and exit criteria. Tick boxes as you go and add a Session Log
+line at the bottom. If a phase overruns its box by > 50 %, apply the cut-line (end of file) — don't
+silently extend.
+
+Legend: 🧑 = Ayush does it (outside Claude Code) · 🤖 = Claude Code does it.
+
+---
+
+## P0 — Machine setup (🧑, Fri 16:15–17:00)
+- [ ] Git for Windows, Docker Desktop (WSL2 backend), uv, GNU make installed (see START_HERE.md)
+- [ ] `.wslconfig` memory cap 6 GB; Docker Desktop running
+- [ ] Repo folder created, kit files copied, `git init`, first commit
+- [ ] GitHub repo `yubi-challenge-ayush` created (private for now), remote added
+**Exit:** `git --version`, `docker run --rm hello-world`, `uv --version`, `make --version` all work.
+
+## P1 — Skeleton & reproducible container (🤖, Fri 17:00–18:00)
+- [ ] `pyproject.toml` (Python 3.12, deps per CLAUDE.md §2, groups dev/training), `uv.lock`
+- [ ] package skeleton per SPEC §3 (empty modules with docstrings), `cli.py` with `run-all` stub
+- [ ] Dockerfile (digest-pinned base + uv), `.dockerignore`, `.gitignore`, `.gitattributes` (LF)
+- [ ] Makefile targets from CLAUDE.md §7 (stubs OK), `scripts/timed_clean_run.sh`
+- [ ] `.claude/settings.json` denying Read of `data/blind/**`
+- [ ] pytest config with markers `slow`, `invariants`; ruff + mypy config; one smoke test
+- [ ] `tests/arch/test_imports.py` (generator must not import engine/detectors/semantic; runtime must not import torch/sklearn)
+**Exit:** `make run` prints a stub scorecard from inside Docker with `--network none`; `make test` green;
+cold timed run recorded.
+
+## P2 — Schema, IO, normalization, extraction (🤖, Fri 18:00–21:00)
+- [ ] `schema.py`, `io.py` (JSONL + plain-text adapter + RejectRecord), `redact.py`
+- [ ] `normalize/` numbers (EN + Hinglish), dates, ASR joins, OffsetMap spans
+- [ ] `extract/` quantities, binding (SPEC §7), PII (Verhoeff/Luhn/PAN), signals
+- [ ] ≥ 60 table-driven unit tests for normalization; Hypothesis tests for Verhoeff/Luhn vs reference impls (I14)
+**Exit:** `make test-fast` green; coverage of `normalize/` + `extract/` ≥ 90 %.
+
+## P3 — Policy engine, detectors, verdict, streaming core (🤖, Fri 21:00–01:00)
+- [ ] `policies/policy.schema.json`, `policies/rbi_recovery.yaml` (2027 + pre-2027 variants),
+      `policies/core_safety.yaml`, `policies/thresholds.yaml`
+- [ ] loader (validation, sha256, effective dating), registry, atomic reload
+- [ ] all detector types in SPEC §3; every rule in SPEC §5.1 wired
+- [ ] `engine/state.py` auth FSM, `streaming.py`, `guard.py`, `verdict.py`, `auditor.py`
+- [ ] `callguard audit --input f.jsonl --out verdicts.jsonl` works; plain-text input works
+- [ ] unit tests per detector incl. hard negatives
+**Exit:** hand-written fixture calls (≥ 1 positive + ≥ 1 hard negative per rule) all correct.
+
+## P4 — System invariants suite (🤖, interleaved with P3, finish Sat 08:30)
+- [ ] I1–I14 from SPEC §9 implemented in `tests/invariants/` (marker `invariants`)
+- [ ] metamorphic suite skeleton
+**Exit:** `uv run pytest -m invariants -q` green; each invariant test fails when you deliberately break
+the property (verify once by mutation, note it in the Session Log).
+
+## P5 — Generator & splits (🤖, Sat 08:30–11:00) + Blind set (🧑, Fri night or Sat morning)
+- [ ] `data/seeds/*.yaml` scenario grammars with paraphrase families A/B (≥ 8 per step)
+- [ ] mutators for every rule + hard negatives; noise layer; label remapping
+- [ ] `callguard generate --split all` builds train/dev/test + manifest; `data/sample/` (200) committed
+- [ ] 🧑 Blind set produced per `docs/BLIND_SET_PROTOCOL.md`, committed, sha recorded
+**Exit:** manifest shows family-disjoint test; spot-check 10 random calls by eye (Ayush).
+
+## P6 — Evaluation harness & report (🤖, Sat 11:00–13:00)
+- [ ] `eval/metrics.py`, `stats.py` (Wilson, bootstrap), `calibration.py`, `report.py`
+- [ ] `run-all` = generate(test) → audit → eval(test, blind) → invariants subset → bench(short) → report
+- [ ] rich terminal scorecard + report.json + report.md with environment block
+**Exit:** `make run` end-to-end in Docker < 3 min, scorecard printed, numbers honest.
+
+## P7 — Semantic tier (🤖, Sat 13:30–17:00, hard time-box)
+- [ ] `semantic/features.py` + M1 training (`training/train_linear.py`), export `.npz`
+- [ ] M2: download MiniLM ONNX, dynamic INT8 quantize, encoder, LR head, export
+- [ ] isotonic calibration on dev; thresholds chosen by review budget (SPEC §11)
+- [ ] ablation report M0/M1/M2/ensemble; scorer parity fixture (I13); MANIFEST.json with sha256
+- [ ] integrate into `semantic_class` detector; latency within budget
+**Exit:** ablation table on test + blind in report; `make run` still < 3 min.
+
+## P8 — Streaming, live guard, ledger, concurrency, benchmark (🤖, Sat 17:00–20:00)
+- [ ] multiprocessing sharded batch runner (I1, I11 hold for 1/8 workers)
+- [ ] asyncio streaming simulator (N concurrent calls), guard latency measurement
+- [ ] SQLite hash-chained ledger + `ledger verify` + tamper tests (I9)
+- [ ] benchmark section in report (1 vs N workers, percentiles with CI, headroom vs 100k/day)
+**Exit:** numbers meet SPEC §13 or the shortfall is explained in report.
+
+## P9 — API + Compliance Console (🤖, Sat 20:00–23:00)
+- [ ] FastAPI endpoints (SPEC §15) + httpx tests
+- [ ] Console: Transcript Tester → Policy Lab → Live Wall → Metrics (build in that order)
+- [ ] `make demo` works; screenshots saved to `docs/img/` for README
+**Exit:** Ayush can do the full demo script (bottom of file) without touching code.
+
+## P10 — Hardening (🤖 + 🧑, Sun 07:00–10:00)
+- [ ] **First-touch blind eval** recorded in `docs/BLIND_RESULTS.md` BEFORE any blind-driven change
+- [ ] failure analysis on test-set misses; fixes must be general (no item-specific logic)
+- [ ] expand adversarial + metamorphic tests; run full suite in Docker
+- [ ] performance profiling of slowest detector; mypy/ruff clean
+**Exit:** `make test` green in Docker, `make timed-clean-run` < 150 s.
+
+## P11 — Docs, submission, freeze (🤖 + 🧑, Sun 10:00–14:00)
+- [ ] README: one-command run, architecture diagram (mermaid), flow, commands, screenshots
+- [ ] SUBMISSION.md ≤ 800 words, 8 sections, numbers from report.json (docs test enforces)
+- [ ] docs/ARCHITECTURE.md, docs/POLICIES.md (with interpretation notes), AI_AUDIT_LOG final
+- [ ] Fresh clone into a new folder → `make run` → passes (true clean-room check)
+- [ ] 🧑 Code-freeze commit **C1** (everything final). Then commit **C2** that changes ONLY the
+      "Target Commit Hash" line in SUBMISSION.md to C1's SHA (a commit can't contain its own hash).
+      `git tag submission C2`, push, make repo public / grant access. Submit **C2's full SHA** and mention
+      "C2 = C1 + hash line only" in the coordinator message.
+- [ ] 🧑 Submit to coordinator: full name, roll no, "Problem 4 – AI Voice Agent Safety & Invariant
+      Verification", repo URL, frozen SHA — **before 16:30**
+**Exit:** submitted. Do not push again.
+
+---
+
+## Cut-line (apply in this order if behind)
+1. Drop Live Wall mic button and drift chart.
+2. Drop M2 (MiniLM) — ship M0 + M1, keep ablation with what exists.
+3. Console: keep Transcript Tester + Policy Lab only.
+4. Ledger Merkle anchors → keep basic hash chain only.
+**Never cut:** invariants suite, honest eval with CIs, blind set, `make run` < 3 min, SUBMISSION.md.
+
+## Demo script for the interview (rehearse twice)
+1. `make run` live (or show recorded timing) → walk the scorecard (≤ 60 s).
+2. Console → Transcript Tester: paste a Hinglish call with a wrong rate + split PAN → show spans + citations.
+3. Policy Lab: interviewer's twist (e.g. "no calls after 18:00") → edit YAML → Validate → Shadow-diff →
+   Apply → re-run tester. Zero code changes.
+4. Live Wall: 50 concurrent calls, show p99 and a red card.
+5. Ledger: `callguard ledger verify`, then tamper one row → verify fails.
+
+---
+
+## Session Log
+| When (IST) | Phase | What happened / commit |
+|---|---|---|
+| | | |

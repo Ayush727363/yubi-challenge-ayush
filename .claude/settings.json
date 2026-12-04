@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./data/blind/**)",
+      "Edit(./data/blind/**)",
+      "Write(./data/blind/**)"
+    ]
+  }
+}
