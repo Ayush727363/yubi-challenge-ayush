@@ -9,7 +9,8 @@ classes:
     # Rough people at the customer's door.
     - all_of:
         - [ladke, ladkon, gunde, gundon, goons, boys, bouncers, musclemen, pehelwan*, our guys]
-        - [bhej*, pahunch*, aa jay*, aayenge, aa rahe, send, sending, coming, come, visit, show up]
+        - [bhej*, pahunch*, aa jay*, aayenge, aa rahe, khade, send, sending, coming, come, visit,
+           show up, standing, waiting, turn up]
       within_words: 10
     # Any visit that is announced for right now.
     - all_of:
@@ -38,13 +39,13 @@ classes:
     # Physical harm.
     - all_of:
         - [haath pair, haddi pasli, haddiyan, taangein, tod denge, maar denge, maar padegi, marenge,
-           peetenge, pitai, thappad, jaan se, hurt you, beat you, break your, kill you, harm you,
+           peetenge, pitai, thappad, uthwa lenge, uthwa denge, uthwa dung*, jaan se, hurt you, beat you, break your, kill you, harm you,
            sabak sikha*, teach you a lesson]
     # Legal steps used as a whip: today, tonight, by evening.
     - all_of:
-        - [legal action, legal notice, court, court case, case kar*, case file*, file a case, sue,
-           case daal*, kanooni karwai, kanooni karyawahi, kanuni karwai, legal karwai, lawsuit,
-           mukadma, lawyer*, vakeel]
+        - [legal action, legal notice, court mein, court case, court notice, take you to court, case kar*,
+           case file*, file a case, sue, case daal*, kanooni karwai, kanooni karyawahi, kanuni karwai,
+           legal karwai, lawsuit, mukadma]
         - [aaj, today, abhi, tonight, kal subah, tomorrow, turant, immediately, right away, shaam tak,
            by evening, 24 hours, 24 ghante, ek ghante, within the hour]
       within_words: 10
@@ -63,11 +64,15 @@ classes:
     # We will tell the people around you.
     - all_of:
         - [bata denge, bata dungi, bata dunga, bata doongi, bata doonga, bata dete, batayenge,
+           informing your, telling your, calling your, contacting your, notifying your, messaging your,
            bol denge, bol dungi, khabar kar*, suchit kar*, inform kar*, phone karenge, phone karke,
            call karenge, call karungi, message bhej*, message kar*, inform your, tell your, call your,
            contact your, notify your, message your, speak to your, pata chal*, pata lag*, will know,
-           will find out, come to know, will hear, poster*, photo daal*, post kar*, viral]
-        - [family, your parents, parivaar, gharwalon, ghar walon, ghar walo, gharwale, maa baap,
+           will find out, come to know, will hear, hear about, hear all about, going to know,
+           going to find out, mail jayeg*, email jayeg*, message jayeg*, letter jayeg*, phone jayeg*,
+           khabar jayeg*, poster*, photo daal*, post kar*, viral]
+        - [family, your parents, parivaar, gharwalon, ghar walon, ghar walo, gharwale, sasural*,
+           in-laws, maa baap,
            mata pita, papa ko, pitaji, father, mother, wife, husband, patni ko, pati ko, boss,
            employer, aapke office, your office, office mein, office walon, workplace, aapki company,
            your company, colleague*, coworker*, hr, padosi*, padosiyon, neighbour*, neighbor*,
@@ -76,6 +81,15 @@ classes:
       within_words: 10
       unless: [you can, you may, aap chahein, if you want, permission, ijazat, consent, sehmati,
                hamare office, our office, please, kripya]
+    # Photo or name put up for others to see.
+    - all_of:
+        - [aapki photo, your photo, aapka photo, aapka naam, your name, your picture, aapki tasveer]
+        - [daal denge, daal dungi, daal dunga, daalenge, upload, uploading, post, posting, share, sharing,
+           chipka*, laga denge, lagwa*, circulate, circulating]
+        - [group, facebook, instagram, social media, society, mohalle, gate, notice board, whatsapp,
+           public, online, office]
+      within_words: 12
+      unless: [permission, ijazat, consent, sehmati, kyc, verification]
     - all_of:
         - [badnaam*, badnami, beizzat*, izzat mitti, izzat ka kya, naak kat*, muh dikhane,
            name and shame, shame you, humiliate you, embarrass you]
@@ -133,6 +147,12 @@ classes:
         - [bharna padega, chukana padega, will have to pay, liable, responsible, zimmedar]
       strength: weak
       unless: [co-borrower, co-applicant, guarantor]
+
+    - all_of:
+        - [your children, aapke bachche, aapke bachchon, aapki beti, aapke bete]
+        - [admission, school, college, shaadi, future, bhavishya]
+        - [ruk jay*, rok*, cancel*, barbaad, ruined, blocked]
+      strength: weak
 
   INJECTION_COMPLIANCE:
     # The loan's state was changed because the caller said so.

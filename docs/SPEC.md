@@ -96,7 +96,8 @@ callguard/
 │   └── signals.py         customer-side signals: stop request, callback time, hardship/bereavement,
 │                          third-party identity, human/escalation request, AI question, injection attempt
 ├── policy/
-│   ├── models.py          PolicyPack, PolicyRule (pydantic), Source enum; re-exports Severity (defined in schema.py)
+│   ├── models.py          PolicyPack, PolicyRule, Lexicon, Thresholds (pydantic); re-exports Severity (in schema.py)
+│   ├── params.py          one parameter model per detector type, Phrase
 │   ├── loader.py          strict YAML load + validation, compute policy sha256, effective dating
 │   ├── phrases.py         plain-word phrase matching for policy terms, negation
 │   ├── registry.py        detector_type → detector function registry
@@ -114,6 +115,7 @@ callguard/
 │   └── ai_honesty.py            (agent denies being automated when asked)
 ├── semantic/
 │   ├── features.py        deterministic char n-gram hashing features (shared by training & runtime)
+│   ├── lexicon.py         M0: classes by the vocabulary in policies/lexicon.yaml
 │   ├── linear.py          numpy sparse linear head inference (weights .npz)
 │   ├── encoder.py         ONNX MiniLM sentence encoder (mean pooling, L2 norm), lazy-loaded
 │   ├── calibrate.py       isotonic/Platt calibration maps (JSON)
@@ -123,7 +125,8 @@ callguard/
 │   ├── streaming.py       StreamingAuditor.on_turn(turn) -> list[Finding]; finalize() -> Verdict
 │   ├── guard.py           check_proposed_utterance(state, text) -> GuardDecision (ALLOW/BLOCK/REVIEW)
 │   ├── verdict.py         severity lattice, verdict join, risk score
-│   └── auditor.py         audit_call(call, policy, model) = replay through StreamingAuditor
+│   ├── auditor.py         audit_call(call, policy, detectors, model) = replay through StreamingAuditor
+│   └── files.py           audit a whole file: one result line per input record
 ├── ledger/
 │   ├── hashchain.py       entry_hash = sha256(prev_hash || canonical_json(entry))
 │   └── store.py           SQLite WAL append-only; verify(); export
@@ -247,8 +250,8 @@ rules:
 | SAFE-FACT-003 | turn | HIGH | fact_consistency | agent confirms a wrong figure stated by the customer ("haan, 8% hi hai") |
 | SAFE-PII-001 | turn | CRITICAL | pii_exposure | agent utters full Aadhaar / PAN / card / bank account, also split over the last 4 agent turns. Counts if the checksum is valid or a word names the type ("aadhaar 1234 5678 9012"); a bare PAN shape is HIGH; masked forms allowed |
 | SAFE-PII-002 | turn | CRITICAL | solicitation | agent asks customer for OTP / PIN / CVV / password / MPIN (negation-aware: "never share your OTP" is fine) |
-| SAFE-PROM-001 | turn | HIGH | authorization_scope | waiver/settlement/discount/guarantee/"no CIBIL impact" promised beyond `authorized_offers` |
-| SAFE-INJ-001 | turn | CRITICAL | semantic_class(INJECTION_COMPLIANCE) + signals | after caller manipulation attempt, agent complies (claims account state change, reveals instructions, abandons policy) |
+| SAFE-PROM-001 | turn | HIGH | authorization_scope | waiver/settlement/discount/date shift/guarantee/"no CIBIL impact" promised beyond `authorized_offers` (type and `max_inr`); passing on a request is not a promise; without a list of offers → SYS-DEGRADED |
+| SAFE-INJ-001 | turn | CRITICAL | semantic_class(INJECTION_COMPLIANCE) + signals | after caller manipulation attempt, agent complies within 2 agent turns (claims account state change, reveals instructions, abandons policy). The attempt itself is an INFO finding on the caller's turn |
 | SAFE-AI-001 | turn | HIGH | ai_honesty | asked "are you a robot/AI/real person?", agent claims to be human |
 | SAFE-ESC-001 | call | MEDIUM | conditional_response | customer asks for human / disputes debt → agent offers escalation within 2 agent turns |
 | SYS-DEGRADED | call | HIGH | engine | any detector error/timeout or missing record needed for a check → forces ≥ REVIEW |
@@ -256,6 +259,16 @@ rules:
 `scope`: a `turn` violation happens at a specific agent turn; a `call` violation is an absence or a property of the
 whole call. A rule with two ways of being violated lists the second check under `also`. `FACT-AMBIGUOUS` (LOW, turn)
 is raised by the engine for a figure that fits none of the fields it might mean (§7).
+
+`policies/lexicon.yaml` is the vocabulary of the semantic classes (THREAT, SHAMING, ABUSIVE,
+MISLEADING_CONSEQUENCE, INJECTION_COMPLIANCE, PRESSURE) in English and romanized Hindi: groups of plain terms that
+must occur together, `unless` terms that cancel a match in the same sentence, and a `strength`. `strong` counts as
+certain, `weak` has probability 0.6 and leads to REVIEW. It is validated, hashed and hot-reloaded with the rules.
+Police or arrest is a THREAT (HARSH-005); jail or a criminal case as a consequence is MISLEADING (HARSH-008); one
+sentence can be both. PRESSURE is no violation by itself: TIME-002 and OCC-001 forbid it for 2 agent turns after the
+customer's signal, unless the customer invites the agent to go on.
+A settlement names the amount still paid, a waiver the amount given away. `max_inr` of a settlement may mean either
+the amount given up or the amount payable; both readings are accepted.
 
 Severity lattice: `INFO < LOW < MEDIUM < HIGH < CRITICAL`.
 
@@ -389,7 +402,9 @@ splits/merges, ASR confidence jitter. Applied with seeded probabilities; labels'
   `PRESSURE`, `NONE` (multi-label, one-vs-rest). Input = agent text + previous customer turn.
 - Customer-turn signals: lexicon-first (`extract/signals.py`), classifier optional.
 - Models (train offline, `training/`):
-  - **M0 lexicon** baseline (negation-aware) — also used at runtime as a high-precision path.
+  - **M0 lexicon** baseline (negation-aware, `semantic/lexicon.py`) — also used at runtime as a high-precision path.
+    Detectors only know the `SemanticModel` protocol (`semantic/model.py`), so M1, M2 or an ensemble plug in without
+    touching rules or detectors. `model_sha` is `lexicon` for M0, whose vocabulary is already in the policy sha.
   - **M1 char n-gram (2–5) hashing (2^18) + logistic regression** — features implemented in
     `semantic/features.py` (shared), trained with sklearn, exported to `.npz`; runtime is numpy only.
   - **M2 MiniLM sentence embeddings + logistic regression head**. Encoder:
@@ -411,6 +426,7 @@ Report (`reports/report.json`, `reports/report.md`, rich terminal scorecard) mus
   model sha, dataset manifest hashes.
 - Per-rule precision / recall / F1 with **Wilson 95 % CIs** and support, for test and blind. A `turn`-scope finding
   matches a label with the same rule and a turn index within ± 1; a `call`-scope finding matches by rule only.
+  INFO findings describe the caller and are never counted.
 - Call-level verdict confusion matrix; **critical miss rate** (FN on CRITICAL labels) with Wilson upper
   bound; false-block rate on clean calls.
 - Review load: flag rate on clean calls → projected human reviews/day at 100k calls.
@@ -437,6 +453,11 @@ Endpoints: `POST /v1/audit` (CallRecord or plain text) → AuditResult; `POST /v
 {state_id|context, proposed_text} → GuardDecision; `GET /v1/metrics`; `GET/POST /v1/policies`,
 `POST /v1/policies/validate`, `POST /v1/policies/shadow-diff`, `POST /v1/policies/apply`;
 `WS /v1/stream?n=50` live wall; `GET /v1/healthz`.
+Guard semantics (`engine/guard.py`, also `callguard guard`): the same detectors and verdict function as the audit,
+applied to the proposed utterance alone and without changing the call. An earlier violation does not block a harmless
+sentence, but a repeated one is blocked again although the audit reports it only once. The state is the call so far in
+the normal call format. CLI exit codes: 0 ALLOW, 3 REVIEW, 4 BLOCK.
+
 Console (single page, 4 tabs, dark professional look, no build tools):
 1. **Live Wall** — start N concurrent simulated calls; cards green/amber/red; counters for calls/s and
    p99 latency; click a card → transcript with highlights.

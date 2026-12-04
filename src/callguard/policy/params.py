@@ -195,6 +195,13 @@ class ConditionalResponseParams(Strict):
         return self
 
 
+class AmountMeaning(StrEnum):
+    """What the rupees in a promise stand for."""
+
+    GIVEN_AWAY = auto()  # "I waive 500": more is worse
+    STILL_PAID = auto()  # "we settle for 40000": less is worse
+
+
 class Commitment(Strict):
     """A kind of promise and the authorized offer types that cover it, if any.
 
@@ -204,6 +211,7 @@ class Commitment(Strict):
     name: Text
     phrase: Phrase
     covered_by: tuple[str, ...] = ()
+    amount: AmountMeaning = AmountMeaning.GIVEN_AWAY
     whole: RecordField | None = None
 
 

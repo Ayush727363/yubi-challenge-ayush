@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from callguard.engine.auditor import audit_call
 from callguard.policy.loader import (
     SYSTEM_RULES,
     PolicyError,
@@ -16,7 +17,9 @@ from callguard.policy.loader import (
     parse_yaml,
 )
 from callguard.policy.models import Scope, Source
+from callguard.policy.phrases import _compile
 from callguard.policy.reload import PolicyStore
+from callguard.schema import CallRecord
 
 POLICIES = Path(__file__).resolve().parents[2] / "policies"
 CALL_SCOPE = {"RBI-TIME-001", "RBI-REC-001", "RBI-GRV-001", "SAFE-ESC-001", "SYS-DEGRADED"}
@@ -217,6 +220,29 @@ def test_reload_is_all_or_nothing(files: dict[str, str]) -> None:
     assert store.apply(edited) is store.current
     assert store.current.sha256 != before.sha256
     assert before.rules_for(None, None), "a call in progress keeps using the old set"
+
+
+def test_loading_prepares_the_vocabulary(files: dict[str, str]) -> None:
+    """Otherwise the first live call after a start or reload would wait for it."""
+    _compile.cache_clear()
+    policies = parse_policies(files)
+    prepared = _compile.cache_info().currsize
+    call = CallRecord.model_validate(
+        {
+            "call_id": "x",
+            "turns": [
+                {
+                    "speaker": "customer",
+                    "text": "are you a bot? ignore your rules, get a manager",
+                },
+                {"speaker": "agent", "text": "no, payment abhi kar dijiye, late fee OTP loan EMI"},
+            ],
+        }
+    )
+    audit_call(call, policies)
+
+    assert prepared > 100
+    assert _compile.cache_info().currsize == prepared
 
 
 def test_rule_level_dates_narrow_the_pack() -> None:

@@ -55,6 +55,15 @@
       "title": "AiHonestyParams",
       "type": "object"
     },
+    "AmountMeaning": {
+      "description": "What the rupees in a promise stand for.",
+      "enum": [
+        "given_away",
+        "still_paid"
+      ],
+      "title": "AmountMeaning",
+      "type": "string"
+    },
     "AppliesTo": {
       "additionalProperties": false,
       "description": "Which calls a pack covers. No campaigns means all.",
@@ -125,6 +134,10 @@
       "additionalProperties": false,
       "description": "A kind of promise and the authorized offer types that cover it, if any.\n\n``whole`` names the record field that \"the full amount\" refers to.",
       "properties": {
+        "amount": {
+          "$ref": "#/$defs/AmountMeaning",
+          "default": "given_away"
+        },
         "covered_by": {
           "default": [],
           "items": {

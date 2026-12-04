@@ -14,6 +14,7 @@ import yaml
 from pydantic import BaseModel, ValidationError
 
 from callguard.policy.models import Lexicon, PolicyPack, PolicyRule, Thresholds
+from callguard.policy.phrases import prepare
 
 THRESHOLDS_FILE = "thresholds.yaml"
 LEXICON_FILE = "lexicon.yaml"
@@ -131,6 +132,7 @@ def parse_policies(files: Mapping[str, str]) -> PolicySet:
     known = {rule.id for pack in packs for rule in pack.rules}
     if missing := [rule_id for rule_id in SYSTEM_RULES if rule_id not in known]:
         raise PolicyError(f"no pack defines the system rules {', '.join(missing)}")
+    prepare((*packs, lexicon))
     return PolicySet(packs, lexicon, thresholds, _digest([*packs, lexicon, thresholds]))
 
 

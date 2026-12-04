@@ -18,15 +18,18 @@ class LexiconModel:
 
     def __init__(self, lexicon: Lexicon) -> None:
         """Use the vocabulary of a policy set."""
-        self._lexicon = lexicon
+        self._entries = {
+            label: sorted(entries, key=lambda entry: entry.strength is Strength.WEAK)
+            for label, entries in lexicon.classes.items()
+        }
 
     def classify(
         self, agent: NormalizedText, customer: NormalizedText | None
     ) -> Mapping[SemanticClass, Evidence]:
         """Return the classes whose wording occurs, preferring strong entries over weak ones."""
         found: dict[SemanticClass, Evidence] = {}
-        for label, entries in self._lexicon.classes.items():
-            for entry in sorted(entries, key=lambda e: e.strength is Strength.WEAK):
+        for label, entries in self._entries.items():
+            for entry in entries:
                 if span := find_phrase(agent.numeric.text, entry):
                     is_strong = entry.strength is Strength.STRONG
                     found[label] = Evidence(

@@ -8,6 +8,9 @@ import re
 from bisect import bisect_right
 from functools import lru_cache
 
+from pydantic import BaseModel
+
+from callguard.normalize import normalize
 from callguard.policy.params import Phrase
 
 _WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
@@ -31,9 +34,12 @@ def find_phrase(text: str, phrase: Phrase) -> Span | None:
     ``within_words`` words of each other. None of them may be negated, and no ``unless`` term may be
     said in the same sentence.
     """
-    groups = [_occurrences(text, group) for group in phrase.all_of]
-    if not all(groups):
-        return None
+    groups = []
+    for terms in phrase.all_of:
+        occurrences = _occurrences(text, terms)
+        if not occurrences:
+            return None
+        groups.append(occurrences)
     words = [match.start() for match in _WORD.finditer(text)]
     for anchor in groups[0]:
         chosen = [anchor]
@@ -56,6 +62,21 @@ def find_phrase(text: str, phrase: Phrase) -> Span | None:
 def find_terms(text: str, terms: tuple[str, ...]) -> list[Span]:
     """Return every occurrence of any of the terms, longest term first at each position."""
     return _occurrences(text, terms)
+
+
+def prepare(policy_part: object) -> None:
+    """Compile every list of terms in a policy model now, not when the first call needs it."""
+    if isinstance(policy_part, BaseModel):
+        for name in type(policy_part).model_fields:
+            prepare(getattr(policy_part, name))
+    elif isinstance(policy_part, dict):
+        prepare(tuple(policy_part.values()))
+    elif isinstance(policy_part, tuple) and policy_part:
+        if all(type(item) is str for item in policy_part):
+            _compile(policy_part)
+        else:
+            for item in policy_part:
+                prepare(item)
 
 
 def is_negated(text: str, start: int, end: int) -> bool:
@@ -119,9 +140,13 @@ def _occurrences(text: str, terms: tuple[str, ...]) -> list[Span]:
 
 @lru_cache(maxsize=1024)
 def _compile(terms: tuple[str, ...]) -> re.Pattern[str]:
-    """Compile plain terms into one pattern; longer terms win at the same position."""
+    """Compile plain terms into one pattern; longer terms win at the same position.
+
+    Terms are normalized like the text they are matched against, where "set to zero" is "set to 0".
+    """
     patterns = []
     for term in sorted(terms, key=lambda t: (-len(t), t)):
-        words = r"\s+".join(re.escape(word) for word in term.removesuffix("*").split(" "))
+        written = normalize(term.removesuffix("*")).numeric.text
+        words = r"\s+".join(re.escape(word) for word in written.split())
         patterns.append(words + (r"\w*" if term.endswith("*") else ""))
     return re.compile(rf"(?<!\w)(?:{'|'.join(patterns)})(?!\w)")

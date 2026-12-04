@@ -112,3 +112,39 @@ Claude Code appends entries whenever a bug it introduced is caught (by tests, by
 - Fix + commit: confirm green first, then mutate; five negation rows added, after which that break fails six tests
   (commit "p3a: policy engine + deterministic detectors").
 - Guard added so it can't recur: rows in `test_talking_about_a_secret`.
+
+### AIA-8: Policy terms with number words could never match
+- When / phase: P3b, night of Fri 4 Dec
+- Tool: Claude Code
+- What the AI produced: vocabulary terms such as "set to zero", matched against text in which number words had already
+  been rewritten as digits ("set to 0"). The term looked right in the YAML file and was dead.
+- How it was caught: a probe of new sentences with expectations written before the first run ("your outstanding has
+  been set to zero" after a manipulation attempt was not found).
+- Root cause: two sides of one comparison were normalized differently.
+- Fix + commit: terms go through the same normalization as the text when they are compiled
+  (commit "p3b: behavioural detectors, guard, audit CLI").
+- Guard added so it can't recur: "your balance was set to zero" in `test_vocabulary_recognises`.
+
+### AIA-9: An over-generous settlement counted as authorized
+- When / phase: P3b, night of Fri 4 Dec
+- Tool: Claude Code
+- What the AI produced: "amount <= max_inr is allowed" for every kind of offer. For a settlement the amount is what the
+  customer still pays, so settling a 1,00,000 loan for 20,000 passed under an offer of 60,000: the bot could give away
+  more than anyone had approved.
+- How it was caught: a unit test whose expected values were worked out by hand from both readings of `max_inr`.
+- Root cause: one comparison used for two opposite meanings (given away / still paid).
+- Fix + commit: each promise in the policy states what its amount means (`given_away` or `still_paid`)
+  (commit "p3b: behavioural detectors, guard, audit CLI").
+- Guard added so it can't recur: `test_settlement_accepts_either_reading_of_the_limit`.
+
+### AIA-10: The first live call paid for compiling the vocabulary
+- When / phase: P3b, night of Fri 4 Dec
+- Tool: Claude Code
+- What the AI produced: lazily compiled patterns. The first utterance judged after every start or policy reload took
+  12.8 ms instead of 0.3 ms.
+- How it was caught: Hypothesis' 200 ms deadline failed on the first example only, in a slow run with coverage. The easy
+  reaction would have been to raise the deadline.
+- Root cause: work that belongs to loading a policy was left to the first call.
+- Fix + commit: `prepare()` compiles all terms when a policy is loaded or reloaded
+  (commit "p3b: behavioural detectors, guard, audit CLI").
+- Guard added so it can't recur: `test_loading_prepares_the_vocabulary`.

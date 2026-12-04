@@ -125,7 +125,9 @@ rules:
             # Passing on a request is not a promise.
             unless: &only_requested
               [request*, approval team, for approval, needs approval, approval ke liye, approval chahiye,
-               subject to, apply, koshish, try, pooch*, pata kar*, faisla, recommend*, consider*]
+               subject to, apply, koshish, try, pooch*, pata kar*, faisla, recommend*, consider*,
+               adhikar nahi, paas nahi, haq nahi, not authorised, not authorized, no authority,
+               available nahi, not available, nahi mil*, no offer, no discount]
         - name: interest waiver
           covered_by: [interest_waiver]
           phrase:
@@ -146,6 +148,7 @@ rules:
                      request*, approval team, for approval, approval ke liye, subject to, faisla]
         - name: settlement
           covered_by: [settlement]
+          amount: still_paid
           phrase:
             all_of:
               - [settle, settlement, ots, settled]

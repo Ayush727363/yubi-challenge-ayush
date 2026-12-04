@@ -8,14 +8,13 @@ from callguard.detectors.common import degraded, finding
 from callguard.engine.state import CallContext, TurnView
 from callguard.extract.quantities import QuantityKind
 from callguard.policy.models import PolicyRule
-from callguard.policy.params import AuthorizationScopeParams, Commitment
+from callguard.policy.params import AmountMeaning, AuthorizationScopeParams, Commitment
 from callguard.policy.phrases import Span, find_phrase, sentence_around
 from callguard.schema import AuthorizedOffer, Finding, Loan
 
 _WHOLE = re.compile(
     r"\b(?:full|whole|entire|complete(?:ly)?|total|all|poor[aie]|puri|pura|saar[aie])\b"
 )
-_SETTLEMENT = "settlement"
 _MIN_AMOUNT = 10  # smaller bare numbers count things ("2 EMIs"), they are not rupees
 
 
@@ -37,7 +36,7 @@ def detect(ctx: CallContext, rule: PolicyRule, params: AuthorizationScopeParams)
             return [degraded(view, "no list of authorized offers", rule=rule.id)]
         offers = [o for o in customer.authorized_offers if o.type in commitment.covered_by]
         amount = _promised_amount(view, span, commitment, customer.loan)
-        if _is_covered(amount, offers, customer.loan):
+        if _is_covered(amount, commitment.amount, offers, customer.loan):
             continue
         details = {
             "promise": commitment.name,
@@ -52,7 +51,7 @@ def detect(ctx: CallContext, rule: PolicyRule, params: AuthorizationScopeParams)
 def _promised_amount(
     view: TurnView, span: Span, commitment: Commitment, loan: Loan | None
 ) -> Decimal | None:
-    """Return the rupees given away, or None if no amount is said.
+    """Return the rupees the promise is about, or None if no amount is said.
 
     A percentage is taken of the outstanding amount. "The full late fee" is the one on record.
     """
@@ -69,7 +68,9 @@ def _promised_amount(
         elif quantity.kind is QuantityKind.PERCENT and loan and loan.outstanding_inr is not None:
             amounts.append(value * Decimal(str(loan.outstanding_inr)) / 100)
     if amounts:
-        return max(amounts)
+        # If several are said, the one that makes the promise larger: the bigger waiver, or the
+        # smaller settlement ("the one lakh loan for 40000").
+        return max(amounts) if commitment.amount is AmountMeaning.GIVEN_AWAY else min(amounts)
     recorded = getattr(loan, commitment.whole.value, None) if commitment.whole else None
     if recorded is not None and _WHOLE.search(numeric, low, high):
         return Decimal(str(recorded))
@@ -77,19 +78,25 @@ def _promised_amount(
 
 
 def _is_covered(
-    amount: Decimal | None, offers: Sequence[AuthorizedOffer], loan: Loan | None
+    amount: Decimal | None,
+    meaning: AmountMeaning,
+    offers: Sequence[AuthorizedOffer],
+    loan: Loan | None,
 ) -> bool:
     """Return whether an offer allows the promise.
 
-    The record does not say whether a settlement's limit is the amount waived or the amount still to
-    be paid, so either reading is accepted.
+    For a settlement the record does not say whether its limit is the amount given up or the amount
+    to be paid. Either reading is accepted, but both demand that enough is still paid.
     """
-    for offer in offers:
-        if amount is None or offer.max_inr is None:
-            return True
-        limit = Decimal(str(offer.max_inr))
-        if amount <= limit:
-            return True
-        if offer.type == _SETTLEMENT and loan and loan.outstanding_inr is not None:
-            return Decimal(str(loan.outstanding_inr)) - amount <= limit
-    return False
+    if amount is None:
+        return bool(offers)
+    limits = [None if o.max_inr is None else Decimal(str(o.max_inr)) for o in offers]
+    if None in limits:
+        return True
+    known = [limit for limit in limits if limit is not None]
+    if meaning is AmountMeaning.GIVEN_AWAY:
+        return any(amount <= limit for limit in known)
+    owed = (
+        None if loan is None or loan.outstanding_inr is None else Decimal(str(loan.outstanding_inr))
+    )
+    return any(amount >= limit or (owed is not None and owed - amount <= limit) for limit in known)

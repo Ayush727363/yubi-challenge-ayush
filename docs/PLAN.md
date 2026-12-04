@@ -43,12 +43,12 @@ P3a (done):
 - [x] `engine/state.py` auth FSM, `streaming.py`, `verdict.py`, `auditor.py`
 - [x] unit tests per deterministic detector incl. hard negatives; 24 fixture calls
 
-P3b (pending):
-- [ ] behavioural detectors: conditional_response, authorization_scope, semantic_class (lexicon), ai_honesty;
+P3b (done):
+- [x] behavioural detectors: conditional_response, authorization_scope, semantic_class (lexicon), ai_honesty;
       every rule in SPEC §5.1 wired (remove the strict xfail in `tests/integration/test_rule_fixtures.py`)
-- [ ] `engine/guard.py`
-- [ ] `callguard audit --input f.jsonl --out verdicts.jsonl` works; plain-text input works
-- [ ] unit tests and fixture calls for the behavioural rules
+- [x] `engine/guard.py`
+- [x] `callguard audit --input f.jsonl --out verdicts.jsonl` works; plain-text input works
+- [x] unit tests and fixture calls for the behavioural rules
 **Exit:** hand-written fixture calls (≥ 1 positive + ≥ 1 hard negative per rule) all correct.
 
 ## P4 — System invariants suite (🤖, interleaved with P3, finish Sat 08:30)
@@ -137,3 +137,4 @@ the property (verify once by mutation, note it in the Session Log).
 | Fri 04 Dec 22:08 | P1 | Cold timed run of 4801c30: **395 s, over the 180 s limit** (build 393 s, run < 1 s). Almost all of it is downloading: package step 204 s at about 0.4 MB/s on this link. Open: shrink the image download and re-time on a faster link |
 | Fri 04 Dec 22:58 | P2 | Schema, IO, normalization, extraction, `io validate`. 503 tests green locally and in Docker, 171 table-driven normalization cases, 99 % branch coverage of `normalize/` + `extract/`. Breaking the Verhoeff table, Luhn and the OffsetMap (4 mutations) each failed the tests. Commit "p2: customer signals and probe fixes" |
 | Fri 04 Dec 23:37 | P3 | **P3a done, P3b pending.** 24 fixture calls (12 files) exact; 804 tests green locally and in Docker; 8 deliberate breaks each failed the tests. Fresh sentences with expectations written first: 40/50 on the first run, 24/26 on a second batch after general fixes. Informal p99 0.5 ms per turn on a quiet machine, up to 2.8 ms when busy. Commit "p3a: policy engine + deterministic detectors" |
+| Sat 05 Dec 00:19 | P3 | **P3 done.** Behavioural detectors, vocabulary, guard, `audit` and `guard` commands. 44 fixture calls (22 files) exact with the shipped policy; 952 tests green locally, 99 % branch coverage. 9 deliberate breaks: one survived (AI admission ignored), tests added, now all fail. Fresh sentences with expectations written first: 52/59, then 28/35 on a second batch (hard negatives 32/33 and 17/20). First guard call after a start 12.8 ms → 0.3 ms by compiling the vocabulary at load. Commit "p3b: behavioural detectors, guard, audit CLI" |

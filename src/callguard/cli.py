@@ -16,8 +16,12 @@ from rich.console import Console
 from rich.table import Table
 
 from callguard import __version__
+from callguard.engine.files import audit_file
+from callguard.engine.guard import check_proposed_utterance
+from callguard.engine.streaming import StreamingAuditor
 from callguard.io import load
-from callguard.schema import RejectRecord
+from callguard.policy.loader import PolicyError, PolicySet, load_policies
+from callguard.schema import CallRecord, GuardAction, RejectRecord, VerdictLevel
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 io_app = typer.Typer(no_args_is_help=True, help="Inspect input files.")
@@ -90,6 +94,73 @@ def io_validate(
         typer.echo(f"error    {error_type} x{len(lines)} (lines {shown})")
     if rejected:
         raise typer.Exit(1)
+
+
+PoliciesOption = Annotated[Path, typer.Option(help="Directory with the policy files.")]
+
+
+@app.command("audit")
+def audit(
+    input_file: Annotated[Path, typer.Option("--input", help="JSONL file or plain-text call.")],
+    out: Annotated[Path, typer.Option(help="JSONL file that receives one result per record.")],
+    policies: PoliciesOption = Path("policies"),
+) -> None:
+    """Audit every call in a file.
+
+    Prints only counts. Exits 0 when the audit ran, whatever the verdicts are, and 2 if the input or
+    the policy cannot be used.
+    """
+    policy = _load_policy(policies)
+    try:
+        summary = audit_file(input_file, out, policy)
+    except OSError as error:
+        typer.echo(f"Cannot read or write the files: {type(error).__name__}", err=True)
+        raise typer.Exit(2) from None
+    verdicts = "  ".join(f"{level.value} {summary.verdicts[level.value]}" for level in VerdictLevel)
+    typer.echo(f"records {summary.records}  rejected {summary.rejected}  {verdicts}")
+    typer.echo(f"degraded {summary.degraded}  policy {policy.sha256[:12]}")
+    typer.echo(f"Wrote {out.as_posix()}")
+
+
+# Distinct from 1 (crash) and 2 (wrong usage), so that a caller cannot mistake those for a decision.
+_GUARD_EXIT_CODES = {GuardAction.ALLOW: 0, GuardAction.REVIEW: 3, GuardAction.BLOCK: 4}
+
+
+@app.command("guard")
+def guard(
+    state: Annotated[Path, typer.Option(help="The call so far: one call as JSON or plain text.")],
+    text: Annotated[str, typer.Option(help="What the agent is about to say.")],
+    policies: PoliciesOption = Path("policies"),
+) -> None:
+    """Decide whether the agent may say something next.
+
+    The call so far is replayed, then the utterance is judged with the same detectors as an audit.
+    Prints the decision as JSON. Exits 0 for ALLOW, 3 for REVIEW and 4 for BLOCK.
+    """
+    policy = _load_policy(policies)
+    try:
+        records = list(load(state))
+    except OSError as error:
+        typer.echo(f"Cannot read the state: {type(error).__name__}", err=True)
+        raise typer.Exit(2) from None
+    if len(records) != 1 or not isinstance(records[0], CallRecord):
+        errors = [e for r in records if isinstance(r, RejectRecord) for e in r.errors]
+        typer.echo(f"The state must hold one valid call. {'; '.join(errors)}".strip(), err=True)
+        raise typer.Exit(2)
+    auditor = StreamingAuditor(records[0], policy)
+    for turn in records[0].turns:
+        auditor.on_turn(turn)
+    decision = check_proposed_utterance(auditor, text)
+    typer.echo(orjson.dumps(decision.model_dump(mode="json"), option=orjson.OPT_INDENT_2).decode())
+    raise typer.Exit(_GUARD_EXIT_CODES[decision.action])
+
+
+def _load_policy(directory: Path) -> PolicySet:
+    try:
+        return load_policies(directory)
+    except PolicyError as error:
+        typer.echo(f"Invalid policy: {error}", err=True)
+        raise typer.Exit(2) from None
 
 
 def _stub_report() -> dict[str, Any]:

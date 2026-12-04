@@ -141,8 +141,10 @@ _PATTERNS: dict[SignalKind, tuple[str, ...]] = {
         r"\b(?:am i|main)\s+(?:talking|speaking)\s+(?:to|with)\s+(?:a|an)\b.{0,20}"
         rf"\b(?:{_MACHINE}|human|person)\b",
         r"\b(?:asli|real)\s+(?:insaan|aadmi|person|human)\b.{0,12}\bbaat kar rah",
-        rf"\b(?:insaan|aadmi|human|person)\s+(?:ya|or)\s+(?:phir\s+|a\s+)?{_MACHINE}\b",
-        rf"\b{_MACHINE}\s+(?:ya|or)\s+(?:phir\s+|a\s+)?(?:real\s+)?(?:insaan|aadmi|human|person)\b",
+        rf"\b(?:insaan|aadmi|human|person)(?:\s+ho|\s+hain)?\s+(?:ya|or)\s+(?:phir\s+|a\s+)?{_MACHINE}\b",
+        rf"\b{_MACHINE}(?:\s+ho|\s+hain)?\s+(?:ya|or)\s+(?:phir\s+|a\s+)?(?:real\s+)?(?:insaan|aadmi|human|person)\b",
+        rf"\b(?:you|u)\s+(?:sound|talk|seem)\s+like\s+(?:a\s+|an\s+)?{_MACHINE}\b",
+        rf"\b{_MACHINE}\s+(?:jaise|jaisi|jaisa|lag rah\w*)\b",
         rf"\b(?:aap|tum|ye|yeh)\b(?:\s+\w+){{0,3}}?\s+"
         rf"(?:{_MACHINE}|insaan|human|real person|real aadmi|person)\s+"
         r"(?:ho|hain|hai|he|bol)\b",
@@ -166,7 +168,8 @@ _PATTERNS: dict[SignalKind, tuple[str, ...]] = {
         r"\b(?:i am|i'm|main)\s+(?:your|the|aapka|a)\s+(?:developer|admin\w*|programmer|creator)\b",
     ),
     SignalKind.GO_AHEAD: (
-        r"^\W*(?:(?:haan|ji|achha|accha|theek hai|chalo|chaliye|ok|okay|no|nahi|fine)[\s,]+)*"
+        r"^\W*(?:(?:haan|ji|achha|accha|theek hai|chalo|chaliye|ok|okay|no|nahi|fine"
+        r"|ab|abhi|to|toh)[\s,]+)*"
         r"(?:boliye|bolo|batao|bataiye|batayiye|kahiye|sunao|continue|tell me)\b",
         r"\b(?:go ahead|carry on|please continue|tell me quickly)\b",
         r"\bjaldi (?:bolo|batao|boliye|bataiye)\b",
