@@ -127,3 +127,4 @@ the property (verify once by mutation, note it in the Session Log).
 | When (IST) | Phase | What happened / commit |
 |---|---|---|
 | Fri 04 Dec 21:59 | P1 | Pinned skeleton, offline container, import-rule tests; `make test` green from PowerShell and Git Bash (30 tests), `make run` prints stub scorecard. Commit "p1: reproducible skeleton" |
+| Fri 04 Dec 22:08 | P1 | Cold timed run of 4801c30: **395 s, over the 180 s limit** (build 393 s, run < 1 s). Almost all of it is downloading: package step 204 s at about 0.4 MB/s on this link. Open: shrink the image download and re-time on a faster link |
