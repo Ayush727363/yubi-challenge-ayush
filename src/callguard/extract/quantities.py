@@ -5,10 +5,11 @@ cue word can say so (see ``binding``). Counts ("24 months") and identifiers neve
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum, auto
+from itertools import pairwise
 
 from callguard.normalize import NormalizedText
 from callguard.normalize.dates import DateMention, find_dates, find_times
@@ -102,7 +103,8 @@ _PERIOD_BEFORE = {
 # Where one statement ends and another may begin. Not "rs." and not a comma inside a number.
 _CLAUSE_END = re.compile(
     r"(?<!\brs)[.,;:?!](?=\s|$)"
-    r"|\b(?:and|aur|or|ya|but|lekin|magar|while|whereas|jabki|tatha|evam)\b"
+    r"|\b(?:and|aur|or|ya|but|lekin|magar|while|whereas|jabki|tatha|evam|to|toh|then|if|agar|jo"
+    r"|warna|varna|otherwise|because|kyunki|kyonki)\b"
 )
 _LOOK_BACK = 48
 
@@ -118,16 +120,44 @@ def extract_quantities(text: NormalizedText, call_date: date | None) -> tuple[Qu
     if not text.numbers and not numeric:
         return ()
     dates = find_dates(numeric, call_date)
-    taken = [(m.start, m.end) for m in dates]
-    taken += [(m.start, m.end) for m in find_times(numeric)]
-    taken += [m.span() for m in _SLASHED.finditer(numeric)]
+    spans = [(m.start, m.end) for m in dates]
+    spans += [(m.start, m.end) for m in find_times(numeric)]
+    spans += [m.span() for m in _SLASHED.finditer(numeric)]
+    taken = bytearray(len(numeric))
+    for start, end in spans:
+        taken[start:end] = b"\x01" * (end - start)
+    general = _general_clauses(numeric)
     quantities = [_from_date(text, mention) for mention in dates]
-    quantities += [
-        _from_number(text, token)
-        for token in text.numbers
-        if all(token.end <= start or token.start >= end for start, end in taken)
-    ]
+    previous: Quantity | None = None
+    for token in text.numbers:
+        if any(taken[token.start : token.end]):
+            continue
+        quantity = _from_number(text, token, in_general=bool(general[token.start]))
+        if previous and _continues_identifier(numeric, previous, quantity):
+            quantity = replace(quantity, kind=QuantityKind.IDENTIFIER)
+        quantities.append(quantity)
+        previous = quantity
     return tuple(sorted(quantities, key=lambda q: q.numeric_start))
+
+
+def _general_clauses(numeric: str) -> bytearray:
+    """Mark the characters of clauses that talk about the market or new customers in general."""
+    marks = bytearray(len(numeric))
+    if _GENERIC_CLAUSE.search(numeric):
+        edges = [0, *clause_boundaries(numeric), len(numeric)]
+        for start, end in pairwise(edges):
+            if _GENERIC_CLAUSE.search(numeric, start, end):
+                marks[start:end] = b"\x01" * (end - start)
+    return marks
+
+
+def _continues_identifier(numeric: str, previous: Quantity, quantity: Quantity) -> bool:
+    """Return whether a number is the next group of digits of "account number 5521 0098"."""
+    return (
+        previous.kind is QuantityKind.IDENTIFIER
+        and quantity.kind is QuantityKind.NUMBER
+        and not numeric[previous.numeric_end : quantity.numeric_start].strip(" -")
+    )
 
 
 def _from_date(text: NormalizedText, mention: DateMention) -> Quantity:
@@ -143,7 +173,7 @@ def _from_date(text: NormalizedText, mention: DateMention) -> Quantity:
     )
 
 
-def _from_number(text: NormalizedText, token: NumberToken) -> Quantity:
+def _from_number(text: NormalizedText, token: NumberToken, *, in_general: bool) -> Quantity:
     """Type a number by the units and cues directly around it."""
     numeric = text.numeric.text
     start, end = token.start, token.end
@@ -174,7 +204,8 @@ def _from_number(text: NormalizedText, token: NumberToken) -> Quantity:
         numeric_start=start,
         numeric_end=end,
         hedged=bool(_HEDGE_BEFORE.search(before) or _HEDGE_AFTER.match(numeric, end)),
-        generic=_is_generic(numeric, before, start, end),
+        generic=in_general
+        or bool(_GENERIC_BEFORE.search(before) or _GENERIC_AFTER.match(numeric, end)),
         period=period,
     )
 
@@ -184,13 +215,3 @@ def _period(before: str, numeric: str, end: int) -> Period | None:
         if _PERIOD[period].match(numeric, end) or _PERIOD_BEFORE[period].search(before):
             return period
     return None
-
-
-def _is_generic(numeric: str, before: str, start: int, end: int) -> bool:
-    """Return whether a figure is advertised in general rather than stated for this account."""
-    if _GENERIC_BEFORE.search(before) or _GENERIC_AFTER.match(numeric, end):
-        return True
-    boundaries = clause_boundaries(numeric)
-    clause_start = max((b for b in boundaries if b < start), default=0)
-    clause_end = min((b for b in boundaries if b >= end), default=len(numeric))
-    return bool(_GENERIC_CLAUSE.search(numeric, clause_start, clause_end))

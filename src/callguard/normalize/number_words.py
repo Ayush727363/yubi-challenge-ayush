@@ -17,7 +17,7 @@ aath ath
 nau
 das dus
 gyarah gyaarah gyara
-barah baarah baara
+barah baarah baara bara
 terah teraah
 chaudah chauda chawdah
 pandrah pandra pandhrah
@@ -160,7 +160,20 @@ FIXED = {
 
 # Number words that are also ordinary English or Hindi words ("do you", "aapke saath", "this one").
 # Alone, they count as numbers only when the words around them say so.
-AMBIGUOUS = {"do", "ek", "teen", "tin", "char", "che", "sat", "ath", "das", "bees", "one"} | {
+AMBIGUOUS = {
+    "bara",
+    "do",
+    "ek",
+    "teen",
+    "tin",
+    "char",
+    "che",
+    "sat",
+    "ath",
+    "das",
+    "bees",
+    "one",
+} | {
     "saath",
     "sath",
     "sola",

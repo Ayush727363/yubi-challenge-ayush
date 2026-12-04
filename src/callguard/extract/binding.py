@@ -1,14 +1,17 @@
 """Binds each quantity to a customer-record field using nearby cue words (SPEC 7).
 
-The nearest cue within six words wins, looking inside the quantity's own clause first. If two
-different cues are equally near, the binding is ambiguous and must not produce a CRITICAL finding.
+The nearest cue within six words wins, looking inside the quantity's own clause first. An amount may
+take a cue from another clause only if no other quantity there states it. If two different cues are
+equally near, the binding is ambiguous and must not produce a CRITICAL finding.
 """
 
 import re
+from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum, auto
+from typing import NamedTuple
 
 from callguard.extract.quantities import Quantity, QuantityKind, clause_boundaries
 from callguard.normalize import NormalizedText
@@ -54,7 +57,16 @@ class _Cue:
     weak: bool = False
 
 
+class _Rank(NamedTuple):
+    """How good a cue is for a quantity; smaller is better."""
+
+    weak: bool
+    other_clause: bool
+    distance: int
+
+
 _WINDOW = 6
+_WINDOW_CHARS = 150  # more than six words ever need; keeps long turns linear
 
 # Order matters: at the same position the first alternative wins, so longer phrases come first.
 _CUES: tuple[tuple[str, RecordField | None, bool], ...] = (
@@ -62,7 +74,9 @@ _CUES: tuple[tuple[str, RecordField | None, bool], ...] = (
         r"processing (?:fees?|charges?)|bounce charges?|service charges?|foreclosure(?: charges?)?"
         r"|loan amount|top\s?up|credit (?:limit|score)|cibil|discount|waivers?|waived?|waive off"
         r"|chhoot|chhut|maaf|maafi|gst|tax|cashback|settlements?|settle|insurance|salary|income"
-        r"|principal|down payment|paid|received",
+        r"|principal|down payment|paid|received|total(?! (?:due|payable|outstanding|baaki|baki)\b)"
+        # Several instalments together: the amount near them is usually their sum.
+        r"|emis(?!.{0,25}\beach\b)|installments(?!.{0,25}\beach\b)|kisht(?:en|on)",
         None,
         False,
     ),
@@ -72,7 +86,8 @@ _CUES: tuple[tuple[str, RecordField | None, bool], ...] = (
         False,
     ),
     (
-        r"total (?:due|payable|outstanding|baaki|baki)|amount due|outstanding(?: amount| balance)?"
+        r"total (?:due|payable|outstanding|baaki|baki)|amount due"
+        r"|outstanding(?: amount| balance| total)?"
         r"|baaki|baki|bakaya|balance|remaining|dues",
         RecordField.OUTSTANDING,
         False,
@@ -105,16 +120,20 @@ def bind_quantities(text: NormalizedText, quantities: Sequence[Quantity]) -> tup
     numeric = text.numeric.text
     cues = _find_cues(numeric)
     boundaries = clause_boundaries(numeric)
-    nearest = [_nearest(numeric, cues, boundaries, quantity) for quantity in quantities]
-    claimed = {
-        cue: distance
-        for distance, winners in nearest
-        if len({w.field for w in winners}) == 1
-        for cue in winners
-    }
+    starts = [cue.start for cue in cues]
+    nearest = []
+    for quantity in quantities:
+        low = bisect_left(starts, quantity.numeric_start - _WINDOW_CHARS)
+        high = bisect_right(starts, quantity.numeric_end + _WINDOW_CHARS)
+        nearest.append(_nearest(numeric, cues[low:high], boundaries, quantity))
+    claimed: dict[_Cue, _Rank] = {}
+    for rank, winners in nearest:
+        if len({cue.field for cue in winners}) == 1:
+            for cue in winners:
+                claimed[cue] = min(rank, claimed.get(cue, rank))
     return tuple(
-        _resolve(quantity, _unclaimed(winners, distance, claimed))
-        for quantity, (distance, winners) in zip(quantities, nearest, strict=True)
+        _resolve(quantity, _unclaimed(quantity, winners, rank, claimed))
+        for quantity, (rank, winners) in zip(quantities, nearest, strict=True)
     )
 
 
@@ -143,7 +162,7 @@ def _competes(cue: _Cue, kind: QuantityKind) -> bool:
 
 def _nearest(
     numeric: str, cues: list[_Cue], boundaries: list[int], quantity: Quantity
-) -> tuple[int, list[_Cue]]:
+) -> tuple[_Rank, list[_Cue]]:
     """Return the cues at the smallest distance, preferring the same clause and strong cues."""
     reachable = []
     for cue in cues:
@@ -152,27 +171,32 @@ def _nearest(
         low, high = sorted([(cue.start, cue.end), (quantity.numeric_start, quantity.numeric_end)])
         distance = len(_WORD.findall(numeric, low[1], high[0])) + 1
         if distance <= _WINDOW:
-            other_clause = any(low[1] <= boundary < high[0] for boundary in boundaries)
-            reachable.append(((cue.weak, other_clause, distance), cue))
+            other_clause = bisect_left(boundaries, low[1]) < bisect_left(boundaries, high[0])
+            reachable.append((_Rank(cue.weak, other_clause, distance), cue))
     if not reachable:
-        return 0, []
+        return _Rank(False, False, 0), []
     best = min(rank for rank, _ in reachable)
-    return best[2], [cue for rank, cue in reachable if rank == best]
+    return best, [cue for rank, cue in reachable if rank == best]
 
 
 def _overlaps(cue: _Cue, quantity: Quantity) -> bool:
     return cue.start < quantity.numeric_end and quantity.numeric_start < cue.end
 
 
-def _unclaimed(winners: list[_Cue], distance: int, claimed: dict[_Cue, int]) -> list[_Cue]:
-    """Break a tie when one of the cues clearly belongs to another quantity at least as near.
+def _unclaimed(
+    quantity: Quantity, winners: list[_Cue], rank: _Rank, claimed: dict[_Cue, _Rank]
+) -> list[_Cue]:
+    """Give up cues that clearly belong to another quantity.
 
     In "EMI 12499 outstanding 245000" the first number is next to both cues, but "outstanding" is
-    the only cue next to the second.
+    the only cue next to the second. In "pay 5000 to late fee 750" the late fee is the 750.
     """
+    is_amount = quantity.kind in (QuantityKind.MONEY, QuantityKind.NUMBER)
+    if rank.other_clause and is_amount:
+        return [cue for cue in winners if claimed.get(cue, rank) >= rank]
     if len({cue.field for cue in winners}) < 2:
         return winners
-    free = [cue for cue in winners if claimed.get(cue, _WINDOW + 1) > distance]
+    free = [cue for cue in winners if cue not in claimed or claimed[cue] > rank]
     return free or winners
 
 

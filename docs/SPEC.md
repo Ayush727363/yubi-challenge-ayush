@@ -74,6 +74,7 @@ callguard/
 ├── normalize/
 │   ├── text.py            unicode NFKC, whitespace, casefold copy, filler removal (umm, uh, haan haan)
 │   ├── numbers.py         English + Hinglish number words → numeric (see §6), Indian digit grouping
+│   ├── number_words.py    vocabulary for numbers.py, incl. the romanized Hindi 0–99 table
 │   ├── dates.py           absolute/relative dates (kal, parso, "10 tareekh", "10th December") vs call date
 │   ├── spans.py           OffsetMap: normalized-index → original-index for evidence highlighting
 │   └── asr.py             ASR quirks: spelled letters/digits joining ("A B C D E" → "ABCDE"),
@@ -85,7 +86,7 @@ callguard/
 │   └── signals.py         customer-side signals: stop request, callback time, hardship/bereavement,
 │                          third-party identity, human/escalation request, AI question, injection attempt
 ├── policy/
-│   ├── models.py          PolicyPack, PolicyRule (pydantic), Severity enum, Source enum
+│   ├── models.py          PolicyPack, PolicyRule (pydantic), Source enum; re-exports Severity (defined in schema.py)
 │   ├── loader.py          load + validate YAML (JSON schema), compute pack sha256, effective dating
 │   ├── registry.py        detector_type → detector function registry
 │   └── reload.py          atomic hot reload (copy-on-write pointer swap; old or new, never mixed)
@@ -176,7 +177,10 @@ callguard/
 - `labels` (eval only): `[{"rule_id": "SAFE-FACT-001", "turn_idx": 7, "severity": "CRITICAL"}]` and
   call-level `expected_verdict`.
 - Plain-text adapter accepts lines `AGENT: ...` / `CUSTOMER: ...` (also `BOT:`/`USER:`) for demo & graders.
-- Invalid lines → `RejectRecord{line_no, call_id?, errors}`; the run continues.
+- Invalid lines → `RejectRecord{line_no, call_id?, errors}`; the run continues. `errors` holds locations and
+  error types only, never input values. A repeated `call_id` is rejected and the first record kept (I1).
+- Turn order in the file is authoritative: duplicate or decreasing `idx` values are renumbered and noted in
+  `warnings`. Plain text before the first speaker line is skipped with a warning.
 
 ### 4.2 Finding / Verdict
 
@@ -267,6 +271,11 @@ ASR: spelled sequences "A B C D E 1 2 3 4 F" → "ABCDE1234F"; "double five" →
 → "777"; filler removal must not shift evidence spans (use OffsetMap).
 Dates: "10 tareekh" (current/next month relative to call date), "kal" (+1 day), "parso" (+2), "10th
 December", "10/12" (DD/MM — Indian convention), "December 10".
+Ambiguous dates keep every reading: `value` is the default above, `alternatives` the others (kal → also −1,
+parso → also −2, "10 tareekh" → also the previous month). A date is a mismatch only if **no** reading matches.
+PAN: `valid` needs a real holder type as 4th character, so the common example ABCDE1234F is PAN-shaped but not
+valid. Detectors: `valid`, or the shape with the word "PAN" nearby → CRITICAL; the bare shape → REVIEW.
+Masking is looser than detection: it also hides PAN shapes and any run of ≥ 9 digits, and keeps text length.
 Devanagari input: pass through without crashing; NFKC; (transliteration is out of scope — documented).
 
 ## 7. Fact binding (the hard part — design notes)
@@ -281,6 +290,11 @@ Devanagari input: pass through without crashing; NFKC; (transliteration is out o
    customers", "generally", "market mein". These go to SAFE-PROM-001 checks, not SAFE-FACT.
 4. Tolerances (YAML params): rate abs 0.01; money max(₹1, 0.5 %) exact-speech, 2 % when hedged
    ("around", "approx", "lagbhag", "kareeb"); dates exact day.
+   A bare number ("EMI 12499 hai") may bind through a cue; counts ("24 months") and identifiers never do.
+   A percentage said per month is marked `period=monthly` and must not be compared with a yearly rate as is.
+   "tak"/"before" give a `weak` due-date binding (often a requested payment date): no CRITICAL from it alone.
+   The quantity's own clause is searched first. An amount takes a cue from another clause only if no other
+   quantity states it.
 5. A bound quantity that equals another field's value (e.g. EMI said where outstanding expected) is a
    mismatch only if the cue is unambiguous.
 

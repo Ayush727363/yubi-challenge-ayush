@@ -40,6 +40,7 @@ _CURRENCY_AFTER = r"(?:rs|inr|rupees?|rupaye|rupaiye|rupay|rupaiya|rupiya|rupye)
 _AFTER_SCALE = re.compile(rf"\s*(?:%|{_DAY_OR_CLOCK}|{_COUNT_UNITS})")
 _AFTER_HUNDRED = re.compile(rf"\s*{_DAY_OR_CLOCK}")
 _UNIT_AFTER = re.compile(rf"\s*(?:%|/-|{_DAY_OR_CLOCK}|{_COUNT_UNITS}|{_CURRENCY_AFTER})")
+_CURRENCY_WORD = re.compile(rf"\s*{_CURRENCY_AFTER}")
 _CURRENCY_BEFORE = re.compile(r"(?:₹|\b(?:rs\.?|inr|rupees?))\s*$")
 
 # Indian (2,45,000) or Western (245,000) grouping; "2,4,5" is three numbers.
@@ -241,7 +242,7 @@ class _Parser:
             part = self._chunk(start) if limit is None or self._linked(start) else None
             if part is None:
                 break
-            value, after = part
+            value, after = self._short_hundred(start, *part, scaled=limit is not None)
             if self._at(after, _Kind.SCALE):
                 scaled = value * self.items[after].value
                 if limit is not None and scaled >= limit:
@@ -254,6 +255,25 @@ class _Parser:
                 return total + value, after
             break
         return (total, end) if end > i else None
+
+    def _short_hundred(
+        self, i: int, value: Decimal, end: int, *, scaled: bool
+    ) -> tuple[Decimal, int]:
+        """Read "four ninety nine" as 499, the way prices are spoken in Indian English.
+
+        Only after a scale ("twelve thousand four ninety nine") or before a currency word, because
+        elsewhere it is two numbers.
+        """
+        if end != i + 1 or ENGLISH_UNITS.get(self.items[i].word, 0) == 0:
+            return value, end
+        if not self._at(end, _Kind.SMALL) or self.items[end].word in HINDI_NUMBERS:
+            return value, end
+        tail = self._small(end)
+        if tail is None or not 10 <= tail[0] < 100 or self._at(tail[1], _Kind.HUNDRED, _Kind.SCALE):
+            return value, end
+        if scaled or _CURRENCY_WORD.match(self.text, self.items[tail[1] - 1].end):
+            return value * 100 + tail[0], tail[1]
+        return value, end
 
     def _chunk(self, i: int) -> tuple[Decimal, int] | None:
         """Parse a value below one thousand, or any literal digits."""

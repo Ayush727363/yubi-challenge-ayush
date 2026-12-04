@@ -28,10 +28,10 @@ Legend: 🧑 = Ayush does it (outside Claude Code) · 🤖 = Claude Code does it
 cold timed run recorded.
 
 ## P2 — Schema, IO, normalization, extraction (🤖, Fri 18:00–21:00)
-- [ ] `schema.py`, `io.py` (JSONL + plain-text adapter + RejectRecord), `redact.py`
-- [ ] `normalize/` numbers (EN + Hinglish), dates, ASR joins, OffsetMap spans
-- [ ] `extract/` quantities, binding (SPEC §7), PII (Verhoeff/Luhn/PAN), signals
-- [ ] ≥ 60 table-driven unit tests for normalization; Hypothesis tests for Verhoeff/Luhn vs reference impls (I14)
+- [x] `schema.py`, `io.py` (JSONL + plain-text adapter + RejectRecord), `redact.py`
+- [x] `normalize/` numbers (EN + Hinglish), dates, ASR joins, OffsetMap spans
+- [x] `extract/` quantities, binding (SPEC §7), PII (Verhoeff/Luhn/PAN), signals
+- [x] ≥ 60 table-driven unit tests for normalization; Hypothesis tests for Verhoeff/Luhn vs reference impls (I14)
 **Exit:** `make test-fast` green; coverage of `normalize/` + `extract/` ≥ 90 %.
 
 ## P3 — Policy engine, detectors, verdict, streaming core (🤖, Fri 21:00–01:00)
@@ -128,3 +128,4 @@ the property (verify once by mutation, note it in the Session Log).
 |---|---|---|
 | Fri 04 Dec 21:59 | P1 | Pinned skeleton, offline container, import-rule tests; `make test` green from PowerShell and Git Bash (30 tests), `make run` prints stub scorecard. Commit "p1: reproducible skeleton" |
 | Fri 04 Dec 22:08 | P1 | Cold timed run of 4801c30: **395 s, over the 180 s limit** (build 393 s, run < 1 s). Almost all of it is downloading: package step 204 s at about 0.4 MB/s on this link. Open: shrink the image download and re-time on a faster link |
+| Fri 04 Dec 22:58 | P2 | Schema, IO, normalization, extraction, `io validate`. 503 tests green locally and in Docker, 171 table-driven normalization cases, 99 % branch coverage of `normalize/` + `extract/`. Breaking the Verhoeff table, Luhn and the OffsetMap (4 mutations) each failed the tests. Commit "p2: customer signals and probe fixes" |

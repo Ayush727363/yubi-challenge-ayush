@@ -2,6 +2,7 @@
 
 from datetime import date
 from decimal import Decimal
+from time import process_time
 
 import pytest
 from hypothesis import given
@@ -162,16 +163,33 @@ def bindings(text: str) -> list[str]:
         ("EMI 3", ["3 -> unbound"]),
         ("loan number 55102 EMI", ["55102 -> unbound"]),
         ("rupees 500", ["500 -> unbound"]),
-        ("EMI ke baare mein hum aapko kal subah phir se batayenge 12499", None),
+        ("EMI ke baare mein hum aapko subah phir se batayenge 12499", ["12499 -> unbound"]),
+        ("5000 de dete hain to late fee 750 nahi lagegi", ["5000 -> unbound", "750 -> LATE_FEE"]),
+        ("aapki 3 EMIs miss hui hain, total 37,497", ["3 -> unbound", "37497 -> unbound"]),
+        ("2 pending EMIs of 9,999 each", ["2 -> unbound", "9999 -> EMI"]),
         # Equally near to two fields
         ("EMI 12499 outstanding", ["12499 -> ambiguous"]),
     ],
 )
-def test_binding(text: str, expected: list[str] | None) -> None:
-    if expected is None:
-        assert bindings(text)[-1] == "12499 -> unbound", "cue is outside the window"
-    else:
-        assert bindings(text) == expected
+def test_binding(text: str, expected: list[str]) -> None:
+    assert bindings(text) == expected
+
+
+def test_later_digit_groups_of_an_account_number_are_identifiers() -> None:
+    found = quantities("account number 5521 0098 7743 hai")
+
+    assert [q.kind.value for q in found] == ["identifier"] * 3
+
+
+@pytest.mark.parametrize("unit", ["1,2,", "emi 12499 ", "kal ", "a b c "])
+def test_very_long_turns_stay_linear(unit: str) -> None:
+    def seconds(repeats: int) -> float:
+        started = process_time()
+        bindings(unit * repeats)
+        return process_time() - started
+
+    seconds(50)  # warm up
+    assert seconds(8000) < 20 * max(seconds(1000), 0.05), "8x the text must not cost 20x the time"
 
 
 def test_fields_exist_on_the_loan_record() -> None:

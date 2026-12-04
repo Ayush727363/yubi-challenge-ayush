@@ -97,8 +97,10 @@ class TimeMention:
 def find_dates(text: str, call_date: date | None) -> list[DateMention]:
     """Find dates in the numeric view, left to right, without overlap. Invalid dates are skipped."""
     mentions: list[DateMention] = []
+    taken = bytearray(len(text))
     for mention in _candidates(text, call_date):
-        if all(mention.end <= m.start or mention.start >= m.end for m in mentions):
+        if not any(taken[mention.start : mention.end]):
+            taken[mention.start : mention.end] = b"\x01" * (mention.end - mention.start)
             mentions.append(mention)
     return sorted(mentions, key=lambda m: m.start)
 

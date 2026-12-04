@@ -36,7 +36,13 @@ def values(text: str) -> list[str]:
         ("one point two crore", ["12000000"]),
         ("five hundred two thousand", ["502000"]),
         ("three million", ["3000000"]),
+        ("twelve thousand four ninety nine", ["12499"]),
+        ("twelve thousand two fifty", ["12250"]),
+        ("four ninety nine rupees", ["499"]),
+        ("four ninety nine", ["4", "99"]),
         # Romanized Hindi
+        ("bara hazaar", ["12000"]),
+        ("bara", []),
         ("chaudah", ["14"]),
         ("barah hazaar char sau ninyanve", ["12499"]),
         ("ek sau pachees", ["125"]),

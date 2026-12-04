@@ -58,3 +58,32 @@ Claude Code appends entries whenever a bug it introduced is caught (by tests, by
   but not for the package the search starts from.
 - Fix + commit: the search now starts from the package's modules and its parents (commit "p1: reproducible skeleton").
 - Guard added so it can't recur: `test_checker_catches_generator_violation[root-init]`.
+
+### AIA-4: `mask()` left a long digit run visible and was not idempotent
+- When / phase: P2, Fri 4 Dec
+- Tool: Claude Code
+- What the AI produced: PII masking that skipped every decimal number as "an amount". In
+  `<aadhaar>-000000000.0` the second number stayed visible; masking the result again hid it.
+- How it was caught: a Hypothesis property (same length, idempotent, no PII left). It passed 8,000 examples
+  first and failed on a later run.
+- Root cause: two errors. "Has a decimal part" was taken to mean "is money", whatever the length. And masking
+  turns digits into letters, which changes how the neighbouring text is read, so one pass is not enough.
+- Fix + commit: whole parts of nine or more digits are never amounts, and masking repeats until nothing changes
+  (commit "p2: schema, loaders, io validate, quantities and field binding").
+- Guard added so it can't recur: the failing input is a fixed `@example` in
+  `test_mask_keeps_length_is_idempotent_and_leaves_no_pii`.
+
+### AIA-5: Tests written with the code missed how amounts are really spoken
+- When / phase: P2, Fri 4 Dec
+- Tool: Claude Code
+- What the AI produced: a number grammar and field binding that passed all their own table tests, yet read
+  "twelve thousand four ninety nine" as 12004 and 99, did not know "bara" (12), bound the 5000 in "5000 de dete
+  hain to late charge 750" to the late fee, and took the total of "3 EMIs" for the EMI. Each could have caused a
+  false BLOCK. Very long turns also took quadratic time.
+- How it was caught: a probe of about 40 new sentences written after the code, plus worst-case long inputs.
+- Root cause: the same author wrote the grammar and its tests, so both had the same blind spots.
+- Fix + commit: general rules (spoken hundreds after a scale or before a currency word; a cue in another clause is
+  not shared between amounts; plural EMIs and "total" are not the EMI) and linear-time lookups (commit "p2:
+  customer signals and probe fixes").
+- Guard added so it can't recur: rows in `test_number_values` and `test_binding`, `test_very_long_turns_stay_linear`.
+  Real accuracy is measured only on the unseen test split and the blind set.
