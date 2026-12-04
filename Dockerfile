@@ -33,6 +33,7 @@ ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     OMP_NUM_THREADS=1 \
     PYTEST_ADDOPTS="-o cache_dir=/tmp/pytest_cache" \
-    HYPOTHESIS_STORAGE_DIRECTORY=/tmp/hypothesis \n    HYPOTHESIS_PROFILE=reproducible
+    HYPOTHESIS_STORAGE_DIRECTORY=/tmp/hypothesis \
+    HYPOTHESIS_PROFILE=reproducible
 
 CMD ["callguard", "run-all"]

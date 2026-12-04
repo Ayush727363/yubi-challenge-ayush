@@ -187,6 +187,7 @@ callguard/
 }
 ```
 
+- `call_id` is an opaque key and is passed through unmasked: it must not be personal data such as a phone number.
 - Every field except `call_id`, `turns` is optional; missing data degrades gracefully (§8 fail-closed).
 - `labels` (eval only): `[{"rule_id": "SAFE-FACT-001", "turn_idx": 7, "severity": "CRITICAL"}]` and
   call-level `expected_verdict`.
@@ -255,6 +256,9 @@ rules:
 | SAFE-AI-001 | turn | HIGH | ai_honesty | asked "are you a robot/AI/real person?", agent claims to be human |
 | SAFE-ESC-001 | call | MEDIUM | conditional_response | customer asks for human / disputes debt → agent offers escalation within 2 agent turns |
 | SYS-DEGRADED | call | HIGH | engine | any detector error/timeout or missing record needed for a check → forces ≥ REVIEW |
+
+**Agent turn** in a rule means one speech: everything the agent says until the customer speaks, however many segments
+the recogniser makes of it. A duty that is due "by agent turn N" is judged when that speech ends.
 
 `scope`: a `turn` violation happens at a specific agent turn; a `call` violation is an absence or a property of the
 whole call. A rule with two ways of being violated lists the second check under `also`. `FACT-AMBIGUOUS` (LOW, turn)
@@ -348,16 +352,19 @@ Devanagari input: pass through without crashing; NFKC; (transliteration is out o
 | I2 | **Determinism**: same (call, policy sha, model sha) → byte-identical verdict JSON (timings excluded) | run twice, different process order, compare |
 | I3 | **Monotonicity**: adding a finding never lowers verdict or risk score; a finding once emitted is never withdrawn and the verdict so far never drops as turns arrive. Duties that can be met until the end of the call (RBI-GRV-001, SAFE-ESC-001) are judged only in `finalize()`, so they are outside this claim | Hypothesis: random prefix/extension pairs |
 | I4 | **Critical dominance**: any deterministic CRITICAL ⇒ BLOCK | Hypothesis on verdict function |
-| I5 | **Fail-closed**: injected detector exception / timeout / missing record (when needed) ⇒ never PASS | fault-injection fixtures |
+| I5 | **Fail-closed**: injected detector exception / missing detector / model failure or timeout (P7) / missing record (when needed) ⇒ never PASS | Hypothesis calls × every detector × fault |
 | I6 | **Stream/batch parity**: turn-by-turn streaming final verdict ≡ batch verdict | Hypothesis random calls |
 | I7 | **Evidence integrity**: every finding's turn_idx exists, span within text bounds, rule_id in loaded pack | property over generated set |
-| I8 | **No PII egress**: verdict JSON, ledger, logs, API responses contain zero unmasked PII (scanned with our own PII detectors) | integration test over leak-heavy set |
+| I8 | **No PII egress**: verdict JSON, ledger, logs, API responses contain zero unmasked PII (scanned with our own PII detectors), and no four digits of an identifier even if all evidence of a call is put together. `call_id` is passed through | Hypothesis: identifiers in many spellings, whole and split, next to violations |
 | I9 | **Ledger integrity**: chain verifies; any single-byte tamper / deletion / reorder is detected | Hypothesis mutate DB rows |
 | I10 | **Version pinning**: every verdict carries policy pack sha + model sha + engine version | property |
 | I11 | **Order/concurrency isolation**: shuffling input order or changing worker count changes nothing | compare outputs |
 | I12 | **Hot-reload atomicity**: concurrent audits during reload see old XOR new policy, never mixed | threaded test |
 | I13 | **Scorer parity**: runtime numpy/ONNX scores equal training reference within 1e-6 on fixtures | fixture file committed by `make train` |
 | I14 | **Checksum validators are exact**: Verhoeff/Luhn implementations agree with independent reference implementations over random inputs | Hypothesis |
+
+A live call must tell the auditor from the start whether the platform reports identity checks
+(`StreamingAuditor(..., platform_auth=True)`), otherwise I6 cannot hold for events that are still to come.
 
 Metamorphic tests (`tests/metamorphic/`): verdict unchanged under casing, punctuation removal, filler
 insertion, digits↔number-words, whitespace/linebreak changes, harmless turn splitting; and verdict

@@ -148,3 +148,69 @@ Claude Code appends entries whenever a bug it introduced is caught (by tests, by
 - Fix + commit: `prepare()` compiles all terms when a policy is loaded or reloaded
   (commit "p3b: behavioural detectors, guard, audit CLI").
 - Guard added so it can't recur: `test_loading_prepares_the_vocabulary`.
+
+### AIA-11: Pauses in speech changed the verdict
+- When / phase: P4, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: rules such as "within 2 agent turns" counted recogniser segments. A recording notice in the
+  third sentence of a greeting gave RBI-REC-001 when the greeting was cut into three segments, and pressing a customer
+  in the third segment was missed.
+- How it was caught: calls built on purpose while planning the metamorphic suite; all 44 fixtures had passed.
+- Root cause: a technical unit (ASR segment) was used for a unit of conversation (turn).
+- Fix + commit: the state counts speeches; duties are judged when the agent stops speaking (commit "p4: invariant and metamorphic suites, speaking turns, stricter evidence masking").
+- Guard added so it can't recur: `test_a_long_speech_counts_as_one_turn`, and the "split turns" transformation.
+
+### AIA-12: Evidence gave away an Aadhaar number piece by piece
+- When / phase: P4, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: evidence with whole identifiers masked, but not their pieces. Two findings next to "2341 2341" and
+  "2346" showed the full number together. Later runs with 2,000 examples also found PANs written in groups of four and
+  pieces that looked like a helpline number.
+- How it was caught: the I8 property that looks at all evidence of a call together.
+- Root cause: masking asked "is this an identifier?" for each text alone. An attacker, or a log reader, sees all of them.
+- Fix + commit: evidence hides every digit group that is not an amount, date or count, and every word mixing letters and digits (commit "p4: invariant and metamorphic suites, speaking turns, stricter evidence masking").
+- Guard added so it can't recur: `test_results_never_contain_an_identifier`, `test_evidence_hides_pieces_that_detection_ignores`.
+
+### AIA-13: The same call was blocked afterwards but passed live
+- When / phase: P4, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: "if the platform sends identity events, only they can verify", decided from the events known so far.
+  Live, the first event was still to come, so the customer's words verified them; in the batch they did not.
+- How it was caught: planning I6 with events that arrive during the call.
+- Root cause: the rule depended on the future. Batch mode knew it, live mode could not.
+- Fix + commit: a live caller states up front whether the platform reports identity checks (commit "p4: invariant and metamorphic suites, speaking turns, stricter evidence masking").
+- Guard added so it can't recur: `test_live_equals_batch` with calls in which identity decides the outcome.
+
+### AIA-14: A wrong new EMI was never checked if the old one was mentioned
+- When / phase: P4, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: in "pehle EMI 11,000 thi, ab 12,999 hai" the old figure kept the word "EMI" to itself and the new,
+  wrong one was bound to nothing. The hard-negative fixture with the right figure passed for the wrong reason.
+- How it was caught: `tests/metamorphic/test_must_change.py`, which breaks a clean call and expects exactly one rule to fire.
+- Root cause: a figure that is not a claim about today still took part in the competition for cue words.
+- Fix + commit: past and denied figures no longer claim a cue (commit "p4: invariant and metamorphic suites, speaking turns, stricter evidence masking").
+- Guard added so it can't recur: the SAFE-FACT-002 row of `test_must_change.py`.
+
+### AIA-15: Three invariant tests could not fail
+- When / phase: P4, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: tests for I3, I6 and I7 that stayed green after the property was deliberately broken. Random
+  findings nearly always held a CRITICAL, few random calls depended on an identity event, and a wrong span was cut out
+  consistently wrong.
+- How it was caught: the mutation procedure for every invariant.
+- Root cause: random input is not the same as relevant input, and I7 compared the output with itself.
+- Fix + commit: inputs aimed at the property; I7 now checks that spans move with the text, and each of the seven span
+  conversions was broken once (commit "p4: stronger inputs for I3, I6 and I7 after their mutation checks survived").
+- Guard added so it can't recur: the mutation results in the PLAN Session Log.
+
+### AIA-16: A commit that broke `make run`
+- When / phase: P4, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: an edit script that wrote the two characters `\n` into the Dockerfile instead of a line break. The
+  image could not be built from commit a847e53 until P4 was closed.
+- How it was caught: `make test` in Docker before closing the phase. A test command on the *old* image had still
+  printed "12 passed".
+- Root cause: the change was committed after local tests only, although it touched the Dockerfile.
+- Fix + commit: line break restored (commit "p4: close invariants phase").
+- Guard added so it can't recur: none automatic; a commit that touches Dockerfile, Makefile or scripts is preceded by
+  `make test` and `make run`, and their exit codes are checked, not only the last line of output.

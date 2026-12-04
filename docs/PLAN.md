@@ -52,8 +52,9 @@ P3b (done):
 **Exit:** hand-written fixture calls (≥ 1 positive + ≥ 1 hard negative per rule) all correct.
 
 ## P4 — System invariants suite (🤖, interleaved with P3, finish Sat 08:30)
-- [ ] I1–I14 from SPEC §9 implemented in `tests/invariants/` (marker `invariants`)
-- [ ] metamorphic suite skeleton
+- [x] I1–I14 from SPEC §9 implemented in `tests/invariants/` (marker `invariants`); I9 and I13 are placeholders, the
+      only skipped tests in the suite (`tests/arch/test_no_skips.py` enforces this)
+- [x] metamorphic suite: changes that must not matter, and for every rule one change that must
 **Exit:** `uv run pytest -m invariants -q` green; each invariant test fails when you deliberately break
 the property (verify once by mutation, note it in the Session Log).
 
@@ -76,6 +77,8 @@ the property (verify once by mutation, note it in the Session Log).
 - [ ] isotonic calibration on dev; thresholds chosen by review budget (SPEC §11)
 - [ ] ablation report M0/M1/M2/ensemble; scorer parity fixture (I13); MANIFEST.json with sha256
 - [ ] integrate into `semantic_class` detector; latency within budget
+- [ ] **un-skip I13**: implement `tests/invariants/test_i13_scorer_parity.py`, update `tests/arch/test_no_skips.py`
+- [ ] **extend I5** to a time limit for the model (there is no timeout mechanism before P7)
 **Exit:** ablation table on test + blind in report; `make run` still < 3 min.
 
 ## P8 — Streaming, live guard, ledger, concurrency, benchmark (🤖, Sat 17:00–20:00)
@@ -83,6 +86,8 @@ the property (verify once by mutation, note it in the Session Log).
 - [ ] asyncio streaming simulator (N concurrent calls), guard latency measurement
 - [ ] SQLite hash-chained ledger + `ledger verify` + tamper tests (I9)
 - [ ] benchmark section in report (1 vs N workers, percentiles with CI, headroom vs 100k/day)
+- [ ] **un-skip I9**: implement `tests/invariants/test_i09_ledger.py`, update `tests/arch/test_no_skips.py`
+- [ ] **extend I1 and I11** to the multi-worker runner (1 and 8 workers)
 **Exit:** numbers meet SPEC §13 or the shortfall is explained in report.
 
 ## P9 — API + Compliance Console (🤖, Sat 20:00–23:00)
@@ -138,3 +143,17 @@ the property (verify once by mutation, note it in the Session Log).
 | Fri 04 Dec 22:58 | P2 | Schema, IO, normalization, extraction, `io validate`. 503 tests green locally and in Docker, 171 table-driven normalization cases, 99 % branch coverage of `normalize/` + `extract/`. Breaking the Verhoeff table, Luhn and the OffsetMap (4 mutations) each failed the tests. Commit "p2: customer signals and probe fixes" |
 | Fri 04 Dec 23:37 | P3 | **P3a done, P3b pending.** 24 fixture calls (12 files) exact; 804 tests green locally and in Docker; 8 deliberate breaks each failed the tests. Fresh sentences with expectations written first: 40/50 on the first run, 24/26 on a second batch after general fixes. Informal p99 0.5 ms per turn on a quiet machine, up to 2.8 ms when busy. Commit "p3a: policy engine + deterministic detectors" |
 | Sat 05 Dec 00:19 | P3 | **P3 done.** Behavioural detectors, vocabulary, guard, `audit` and `guard` commands. 44 fixture calls (22 files) exact with the shipped policy; 952 tests green locally, 99 % branch coverage. 9 deliberate breaks: one survived (AI admission ignored), tests added, now all fail. Fresh sentences with expectations written first: 52/59, then 28/35 on a second batch (hard negatives 32/33 and 17/20). First guard call after a start 12.8 ms → 0.3 ms by compiling the vocabulary at load. Commit "p3b: behavioural detectors, guard, audit CLI" |
+| Sat 05 Dec 01:21 | P4 | **P4 done.** 12 invariants tested (109 tests, 11 s in Docker), I9 and I13 are scheduled placeholders; metamorphic suite 579 tests. 1636 tests green in Docker. Planning and the suites found 4 real bugs in `src/` (AIA-11 to AIA-14). All 13 breaking edits caught under the Docker profile; three survived the first version of their tests. `make run` was broken from a847e53 until this commit by a typing error in the Dockerfile (AIA-16) |
+| Sat 05 Dec 01:21 | P4 | I1: broke the file audit skipped rejected records → test failed ✓ |
+| Sat 05 Dec 01:21 | P4 | I2: broke findings were sorted by hash(rule_id) → test failed ✓ |
+| Sat 05 Dec 01:21 | P4 | I3: broke `medium >= n` became `medium == n` → test failed ✓ (survived the first version of the test; inputs strengthened, then caught) |
+| Sat 05 Dec 01:21 | P4 | I4: broke deterministic CRITICAL no longer blocked by itself → test failed ✓ |
+| Sat 05 Dec 01:21 | P4 | I5: broke a detector exception was swallowed → test failed ✓ |
+| Sat 05 Dec 01:21 | P4 | I6: broke live events for the coming turn were dropped → test failed ✓ (survived the first version of the test; inputs strengthened, then caught) |
+| Sat 05 Dec 01:21 | P4 | I7: broke a finding used the span of the normalized text → test failed ✓ (survived the first version of the test; inputs strengthened, then caught) |
+| Sat 05 Dec 01:21 | P4 | I8: broke evidence was cut from the unmasked text → test failed ✓ |
+| Sat 05 Dec 01:21 | P4 | I10: broke the vocabulary was left out of the policy sha → test failed ✓ |
+| Sat 05 Dec 01:21 | P4 | I11: broke all auditors shared one list of findings → test failed ✓ |
+| Sat 05 Dec 01:21 | P4 | I12: broke the live policy was changed part by part → test failed ✓ |
+| Sat 05 Dec 01:21 | P4 | I14: broke two entries of the Verhoeff table were swapped → test failed ✓ |
+| Sat 05 Dec 01:21 | P4 | Metamorphic: broke fillers were no longer removed → test failed ✓ |
