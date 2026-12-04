@@ -32,7 +32,7 @@ CALL_DATE = date(2026, 12, 4)  # a Friday
         ("char aath do ek", "4821"),
         ("last four digits 4 8 2 1", "last 4 digits 4821"),
         ("ninety eight seven six five four", "98 7654"),
-        ("one nine five hundred", "1 9 500"),
+        ("two nine five hundred", "2 9 500"),
         ("double the amount", "double the amount"),
         ("do teen din", "2 3 din"),
         ("plan a ya b", "plan a ya b"),

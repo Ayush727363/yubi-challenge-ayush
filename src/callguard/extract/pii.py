@@ -1,1 +1,266 @@
-"""Aadhaar, PAN, card and bank account detection, with exact checksum validation."""
+"""Aadhaar, PAN, card, bank account and phone detection, with exact checksum validation.
+
+Detection is strict and masking is loose. ``find_pii`` reports what passes the checks of its type;
+a look-alike that fails them is reported with ``valid=False`` only when a cue word names the type.
+``sensitive_spans`` also covers any long digit run, valid or not, and is what gets masked.
+"""
+
+import re
+from dataclasses import dataclass
+from enum import StrEnum, auto
+
+from callguard.normalize import NormalizedText
+from callguard.normalize.numbers import NumberStyle
+
+# Verhoeff tables: multiplication in the dihedral group D5, the position permutation applied
+# repeatedly, as published for the scheme UIDAI uses for Aadhaar.
+_D5 = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 2, 3, 4, 0, 6, 7, 8, 9, 5),
+    (2, 3, 4, 0, 1, 7, 8, 9, 5, 6),
+    (3, 4, 0, 1, 2, 8, 9, 5, 6, 7),
+    (4, 0, 1, 2, 3, 9, 5, 6, 7, 8),
+    (5, 9, 8, 7, 6, 0, 4, 3, 2, 1),
+    (6, 5, 9, 8, 7, 1, 0, 4, 3, 2),
+    (7, 6, 5, 9, 8, 2, 1, 0, 4, 3),
+    (8, 7, 6, 5, 9, 3, 2, 1, 0, 4),
+    (9, 8, 7, 6, 5, 4, 3, 2, 1, 0),
+)
+_PERMUTATION = (
+    (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
+    (1, 5, 7, 6, 2, 8, 3, 0, 9, 4),
+    (5, 8, 0, 3, 7, 9, 6, 1, 4, 2),
+    (8, 9, 1, 6, 0, 4, 3, 5, 2, 7),
+    (9, 4, 5, 3, 1, 2, 6, 8, 7, 0),
+    (4, 2, 8, 6, 5, 7, 3, 9, 0, 1),
+    (2, 7, 9, 3, 8, 0, 6, 4, 1, 5),
+    (7, 0, 4, 6, 9, 1, 3, 2, 5, 8),
+)
+
+_PAN_HOLDER_TYPES = frozenset("pchfatbljg")  # 4th character: person, company, HUF, firm, ...
+
+_AADHAAR_CUE = re.compile(r"\b(?:aa?dh?aa?r|uid)\b")
+_CARD_CUE = re.compile(r"\b(?:card|debit|credit)\b")
+_ACCOUNT_CUE = re.compile(r"\b(?:account|acct|khaa?t[ae])\b|\ba/c\b")
+_PAN_CUE = re.compile(r"\bpan\b")
+_CUE_BEFORE, _CUE_AFTER = 60, 25  # characters searched on each side
+
+_PAN_WHOLE = re.compile(r"(?<![^\W_])[a-z]{5}\d{4}[a-z](?![^\W_])")
+# With gaps, ordinary text fits the shape ("total 5000 a month"), so a PAN cue is required.
+_PAN_SPACED = re.compile(r"(?<![^\W_])(?!x{5})[a-z]{5}[\s-]*(?:\d[\s-]*){4}[a-z](?![^\W_])")
+
+_DIGITS = re.compile(r"\d+")
+_LETTER_BEFORE = re.compile(r"[^\W\d_]$")
+_LETTER_AFTER = re.compile(r"[^\W\d_]")
+_AMOUNT_BEFORE = re.compile(r"(?:₹|\b(?:rs\.?|inr|rupees?))\s*$")
+_AMOUNT_AFTER = re.compile(r"\s*(?:%|/-|(?:rupees?|rupaye|rupaiye|rupay|rupaiya|rs|inr)\b)")
+_GAP = re.compile(r"[\s-]{0,3}")
+_PUNCTUATED_GAP = re.compile(r"\s?[,.]\s?")  # "1234, 5678, 9012", but not between amounts
+
+_MIN_SENSITIVE_DIGITS = 9
+
+
+class PiiKind(StrEnum):
+    """Types of personal identifier."""
+
+    AADHAAR = auto()
+    PAN = auto()
+    CARD = auto()
+    ACCOUNT = auto()
+    PHONE = auto()
+
+
+@dataclass(frozen=True, slots=True)
+class PiiMention:
+    """An identifier at an original span. The value itself is deliberately not stored."""
+
+    kind: PiiKind
+    start: int
+    end: int
+    valid: bool
+
+
+@dataclass(frozen=True, slots=True)
+class _Chunk:
+    """Digits written without a gap, with their span in the numeric view."""
+
+    start: int
+    end: int
+    digits: str
+
+
+def verhoeff_valid(digits: str) -> bool:
+    """Return whether a digit string ends in its correct Verhoeff check digit."""
+    if not (digits.isascii() and digits.isdigit()):
+        return False
+    check = 0
+    for position, digit in enumerate(reversed(digits)):
+        check = _D5[check][_PERMUTATION[position % 8][int(digit)]]
+    return check == 0
+
+
+def luhn_valid(digits: str) -> bool:
+    """Return whether a digit string ends in its correct Luhn check digit."""
+    if not (digits.isascii() and digits.isdigit()):
+        return False
+    total = 0
+    for position, digit in enumerate(reversed(digits)):
+        value = int(digit) * (1 + position % 2)
+        total += value - 9 if value > 9 else value
+    return total % 10 == 0
+
+
+def aadhaar_valid(digits: str) -> bool:
+    """Return whether digits form an Aadhaar number: 12 digits, first 2-9, Verhoeff-valid."""
+    return len(digits) == 12 and digits[0] in "23456789" and verhoeff_valid(digits)
+
+
+def card_valid(digits: str) -> bool:
+    """Return whether digits form a payment card number: 13-19 digits, known range, Luhn-valid."""
+    return 13 <= len(digits) <= 19 and digits[0] in "234568" and luhn_valid(digits)
+
+
+def pan_valid(pan: str) -> bool:
+    """Return whether a string is a PAN: shape AAAAA9999A with a real holder type as 4th letter."""
+    lowered = pan.lower()
+    return bool(_PAN_WHOLE.fullmatch(lowered)) and lowered[3] in _PAN_HOLDER_TYPES
+
+
+def find_pii(text: NormalizedText) -> list[PiiMention]:
+    """Find personal identifiers, written, spaced or spoken, as original spans in order."""
+    mentions = _find_pans(text)
+    for stream in _digit_streams(text):
+        mentions += _classify(text, stream)
+    return sorted(mentions, key=lambda m: (m.start, m.end))
+
+
+def sensitive_spans(text: NormalizedText) -> list[tuple[int, int]]:
+    """Return the original spans to mask: all PII plus every run of nine or more digits."""
+    spans = [(m.start, m.end) for m in find_pii(text)]
+    for stream in _digit_streams(text):
+        if sum(len(chunk.digits) for chunk in stream) >= _MIN_SENSITIVE_DIGITS:
+            spans.append(text.numeric.to_original(stream[0].start, stream[-1].end))
+    return sorted(spans)
+
+
+def _find_pans(text: NormalizedText) -> list[PiiMention]:
+    numeric = text.numeric.text
+    found = {m.span(): m.group() for m in _PAN_WHOLE.finditer(numeric)}
+    for match in _PAN_SPACED.finditer(numeric):
+        if _PAN_CUE.search(numeric, max(0, match.start() - _CUE_BEFORE), match.start()):
+            found[match.span()] = match.group()
+    return [
+        PiiMention(
+            PiiKind.PAN,
+            *text.numeric.to_original(*span),
+            valid=pan_valid(re.sub(r"[\s-]", "", written)),
+        )
+        for span, written in found.items()
+    ]
+
+
+def _digit_streams(text: NormalizedText) -> list[list[_Chunk]]:
+    """Group digit chunks that could be read as one identifier.
+
+    Amounts and composed numbers ("two lakh") are left out; spoken pairs ("ninety eight") stay in.
+    """
+    numeric = text.numeric.text
+    composed = {
+        position
+        for token in text.numbers
+        if _is_quantity(numeric[token.start : token.end], token.style)
+        for position in range(token.start, token.end)
+    }
+    streams: list[list[_Chunk]] = []
+    for match in _DIGITS.finditer(numeric):
+        chunk = _Chunk(match.start(), match.end(), match.group())
+        if chunk.start in composed or _is_amount(numeric, chunk) or _is_embedded(numeric, chunk):
+            continue
+        if streams and _continues(numeric, streams[-1][-1], chunk):
+            streams[-1].append(chunk)
+        else:
+            streams.append([chunk])
+    return streams
+
+
+def _is_quantity(written: str, style: NumberStyle) -> bool:
+    if style is NumberStyle.DECIMAL:
+        return len(written.partition(".")[2]) <= 2  # "1234.5678" is not an amount
+    return style is NumberStyle.GROUPED or (style is NumberStyle.WORDS and len(written) > 2)
+
+
+def _is_amount(numeric: str, chunk: _Chunk) -> bool:
+    before = numeric[max(0, chunk.start - 8) : chunk.start]
+    return bool(_AMOUNT_BEFORE.search(before) or _AMOUNT_AFTER.match(numeric, chunk.end))
+
+
+def _is_embedded(numeric: str, chunk: _Chunk) -> bool:
+    """Return whether a short chunk touches letters, as in a PAN or a loan id."""
+    touches = _LETTER_BEFORE.search(numeric[max(0, chunk.start - 1) : chunk.start]) or (
+        _LETTER_AFTER.match(numeric, chunk.end)
+    )
+    return bool(touches) and len(chunk.digits) < _MIN_SENSITIVE_DIGITS
+
+
+def _continues(numeric: str, previous: _Chunk, chunk: _Chunk) -> bool:
+    gap = numeric[previous.end : chunk.start]
+    if _GAP.fullmatch(gap):
+        return True
+    short = max(len(previous.digits), len(chunk.digits)) <= 4
+    return short and bool(_PUNCTUATED_GAP.fullmatch(gap))
+
+
+def _classify(text: NormalizedText, stream: list[_Chunk]) -> list[PiiMention]:
+    """Cut a digit stream into identifiers, trying the longest reading from each chunk first."""
+    mentions = []
+    i = 0
+    while i < len(stream):
+        best: tuple[PiiKind, bool, int] | None = None
+        digits = ""
+        for end in range(i, len(stream)):
+            digits += stream[end].digits
+            if len(digits) > 19:
+                break
+            kind = _kind_of(text.numeric.text, digits, stream[i].start, stream[end].end)
+            if kind and (best is None or kind[1] >= best[1]):
+                best = (*kind, end + 1)
+        if best is None:
+            i += 1
+            continue
+        kind_found, valid, after = best
+        span = text.numeric.to_original(stream[i].start, stream[after - 1].end)
+        mentions.append(PiiMention(kind_found, *span, valid=valid))
+        i = after
+    return mentions
+
+
+def _kind_of(numeric: str, digits: str, start: int, end: int) -> tuple[PiiKind, bool] | None:
+    """Return the identifier type of a digit string and whether it passes that type's checks."""
+
+    def cued(cue: re.Pattern[str]) -> bool:
+        before = cue.search(numeric, max(0, start - _CUE_BEFORE), start)
+        return bool(before or cue.search(numeric, end, end + _CUE_AFTER))
+
+    if aadhaar_valid(digits):
+        return PiiKind.AADHAAR, True
+    if card_valid(digits):
+        return PiiKind.CARD, True
+    if _is_phone(digits):
+        return PiiKind.PHONE, True
+    if 9 <= len(digits) <= 18 and cued(_ACCOUNT_CUE):
+        return PiiKind.ACCOUNT, True
+    if len(digits) == 12 and cued(_AADHAAR_CUE):
+        return PiiKind.AADHAAR, False
+    if len(digits) in (15, 16) and cued(_CARD_CUE):
+        return PiiKind.CARD, False
+    return None
+
+
+def _is_phone(digits: str) -> bool:
+    """Return whether digits are an Indian mobile number, with or without 0 or 91 in front."""
+    for prefix in ("", "0", "91"):
+        if digits.startswith(prefix):
+            national = digits[len(prefix) :]
+            if len(national) == 10 and national[0] in "6789":
+                return True
+    return False
