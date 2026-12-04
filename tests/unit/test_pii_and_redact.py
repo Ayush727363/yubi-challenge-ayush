@@ -58,6 +58,8 @@ def kinds(text: str) -> list[tuple[str, bool]]:
         (f"your aadhar is {BAD_AADHAAR}", [("aadhaar", False)]),
         (f"card {groups(CARD)}", [("card", True)]),
         (f"card number {BAD_CARD}", [("card", False)]),
+        (f"your reference number is {groups(AADHAAR)}", []),
+        (f"reference number, aadhaar {groups(AADHAAR)}", [("aadhaar", True)]),
         ("ABCPE1234F", [("pan", True)]),
         ("A B C P E 1 2 3 4 F", [("pan", True)]),
         ("ABCDE1234F", [("pan", False)]),

@@ -87,3 +87,28 @@ Claude Code appends entries whenever a bug it introduced is caught (by tests, by
   customer signals and probe fixes").
 - Guard added so it can't recur: rows in `test_number_values` and `test_binding`, `test_very_long_turns_stay_linear`.
   Real accuracy is measured only on the unseen test split and the blind set.
+
+### AIA-6: Harmless numbers added up to an "Aadhaar" and would have blocked a clean call
+- When / phase: P3a, night of Fri 4 Dec
+- Tool: Claude Code
+- What the AI produced: a split-PII check that joined digit groups from recent agent turns and accepted twelve
+  digits in groups of four whenever the word "aadhaar" had been said. A masked Aadhaar ending (2346), a card ending
+  (4821) and the 1800 of a helpline number became one "Aadhaar", a CRITICAL finding and BLOCK.
+- How it was caught: the hard-negative fixture call for SAFE-PII-001, written before the detector.
+- Root cause: the check asked "do these digits fit?" but not "was each group read out as part of one number?".
+- Fix + commit: digits introduced as an ending ("XXXX", "ending", "last four") are weak evidence, helpline and
+  reference numbers are left out, and two of three signs are needed: checksum, named type, groups of four
+  (commit "p3a: streaming engine, auth state, verdict and deterministic detectors").
+- Guard added so it can't recur: fixture `safe_pii_001` and rows in `test_identifiers`.
+
+### AIA-7: A mutation check that looked stronger than it was
+- When / phase: P3a, night of Fri 4 Dec
+- Tool: Claude Code
+- What the AI produced: a claim that every deliberate break was caught, based on "N failed" counts. A `sed` edit had
+  silently not applied, so one test was already failing and every count was one too high. The break "ignore negation
+  when the agent mentions an OTP" was in fact caught by a single test.
+- How it was caught: the count "2 failed" looked too low for that break; checking showed the failing baseline.
+- Root cause: the suite was not confirmed green before the mutations were run.
+- Fix + commit: confirm green first, then mutate; five negation rows added, after which that break fails six tests
+  (commit "p3a: policy engine + deterministic detectors").
+- Guard added so it can't recur: rows in `test_talking_about_a_secret`.

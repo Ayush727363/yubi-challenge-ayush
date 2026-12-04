@@ -76,8 +76,7 @@ def _match_dates(text: NormalizedText, birth: date | None) -> Iterator[IdentityM
     numeric = text.numeric.text
     # Resolving against the birth date makes "17 march" without a year land on the right one.
     for mention in find_dates(numeric, birth):
-        written = numeric[mention.start : mention.end]
-        if mention.alternatives or not re.search(r"\d", written):
+        if not mention.names_month:
             continue  # "kal" or "17 tareekh" is not a date of birth
         year = _YEAR_AFTER.match(numeric, mention.end)
         wrong_year = year and (year[1] or year[2]) != f"{birth.year % 100:02}"

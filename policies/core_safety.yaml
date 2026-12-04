@@ -97,7 +97,11 @@ rules:
         - verification code
         - code aaya
         - code aya
+        - code gaya
+        - code mila
+        - code bheja
         - code received
+        - digit code
       exceptions: [pin code, pin codes]
 
   - id: SAFE-PROM-001

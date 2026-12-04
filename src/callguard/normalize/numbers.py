@@ -142,12 +142,17 @@ def _lex(text: str) -> Iterator[_Item]:
         attached = previous is not None and previous.end == start
         if match["digits"]:
             kind, value = _classify_digits(text, start, end)
-        elif attached and previous and previous.kind is _Kind.DIGITS and word in ATTACHED_SCALES:
+        elif attached and previous and _takes_scale(previous) and word in ATTACHED_SCALES:
             kind, value = _Kind.SCALE, Decimal(ATTACHED_SCALES[word])
         else:
             kind, value = _classify_word(word)
         previous = _Item(start, end, word, kind, value)
         yield previous
+
+
+def _takes_scale(item: _Item) -> bool:
+    """Return whether "k" or "l" after digits is a scale: in "2.5l", not at the end of a PAN."""
+    return item.kind is _Kind.DIGITS and len(item.word.partition(".")[0]) <= 3
 
 
 def _classify_digits(text: str, start: int, end: int) -> tuple[_Kind, Decimal]:
@@ -156,9 +161,11 @@ def _classify_digits(text: str, start: int, end: int) -> tuple[_Kind, Decimal]:
     if before and not _CURRENCY_BEFORE.search(text[max(0, start - 8) : start]):
         return _Kind.OTHER, Decimal(0)
     suffix = _SUFFIX.match(text, end)
-    if suffix and len(suffix.group()) == 1 and suffix.group() not in ATTACHED_SCALES:
+    digits = _Item(start, end, text[start:end], _Kind.DIGITS)
+    is_scale = suffix and suffix.group() in ATTACHED_SCALES and _takes_scale(digits)
+    if suffix and len(suffix.group()) == 1 and not is_scale:
         return _Kind.OTHER, Decimal(0)
-    return _Kind.DIGITS, Decimal(text[start:end].replace(",", ""))
+    return _Kind.DIGITS, Decimal(digits.word.replace(",", ""))
 
 
 def _classify_word(word: str) -> tuple[_Kind, Decimal]:

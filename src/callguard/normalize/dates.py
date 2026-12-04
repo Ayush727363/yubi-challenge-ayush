@@ -37,7 +37,7 @@ _NUMERIC = re.compile(
     r"|(?P<sep>[-.])(?P<month2>\d{1,2})(?P=sep)(?P<year2>\d{4}))(?![\d/]|\.\d)"
 )
 _DAY_MONTH = re.compile(rf"{_DAY}\s*(?:of\s+)?(?P<month>{MONTHS})\b{_YEAR}")
-_MONTH_DAY = re.compile(rf"\b(?P<month>{MONTHS})\s+(?:the\s+)?{_DAY}{_YEAR}")
+_MONTH_DAY = re.compile(rf"\b(?P<month>{MONTHS})\s+(?:the\s+|ki\s+)?{_DAY}{_YEAR}")
 _DAY_OF_MONTH = re.compile(
     rf"(?:\b(?P<which>agle|next|pichle|last)\s+(?:mahine|month)\s+(?:ki\s+|ke\s+)?)?{_DAY}\s*"
     rf"{_TAREEKH}"
@@ -77,12 +77,16 @@ _QUARTERS = {"5": 30, "25": 15, "75": 45}  # "saade chhe baje" is 6.5 in the num
 
 @dataclass(frozen=True, slots=True)
 class DateMention:
-    """A date and its span. ``value`` is None when it needs a call date that is missing."""
+    """A date and its span. ``value`` is None when it needs a call date that is missing.
+
+    ``names_month`` is False for "kal" or "10 tareekh", which say nothing without a call date.
+    """
 
     start: int
     end: int
     value: date | None
     alternatives: tuple[date, ...] = ()
+    names_month: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,9 +134,8 @@ def _candidates(text: str, call_date: date | None) -> Iterator[DateMention]:
     for match in _RELATIVE.finditer(text):
         days = _RELATIVE_DAYS[match.group()]
         values = [_shift(call_date, d) for d in days] if call_date else [None]
-        yield DateMention(
-            match.start(), match.end(), values[0], tuple(v for v in values[1:] if v is not None)
-        )
+        others = tuple(v for v in values[1:] if v is not None)
+        yield DateMention(match.start(), match.end(), values[0], others, names_month=False)
 
 
 def _day(written: str) -> int:
@@ -187,7 +190,7 @@ def _day_only(
     if not 1 <= day <= 31:
         return
     if call_date is None:
-        yield DateMention(match.start(), match.end(), None)
+        yield DateMention(match.start(), match.end(), None, names_month=False)
         return
     months = [(m // 12, m % 12 + 1) for m in _month_range(call_date)]
     dates = [_make(y, m, day) for y, m in months if 0 < y < 10000]
@@ -197,12 +200,13 @@ def _day_only(
         year, month = months[months.index(this_month) + wanted]
         value = _make(year, month, day) if 0 < year < 10000 else None
         if value:
-            yield DateMention(match.start(), match.end(), value)
+            yield DateMention(match.start(), match.end(), value, names_month=False)
         return
     coming = [d for d in dates if d and d >= call_date]
     past = [d for d in dates if d and d < call_date]
     if coming:
-        yield DateMention(match.start(), match.end(), coming[0], tuple(past[-1:]))
+        previous = tuple(past[-1:])
+        yield DateMention(match.start(), match.end(), coming[0], previous, names_month=False)
 
 
 def _month_range(call_date: date) -> range:

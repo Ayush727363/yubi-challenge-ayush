@@ -44,6 +44,10 @@ _AADHAAR_CUE = re.compile(r"\b(?:aa?dh?aa?r|uid)\b")
 _CARD_CUE = re.compile(r"\b(?:card|debit|credit)\b")
 _ACCOUNT_CUE = re.compile(r"\b(?:account|acct|khaa?t[ae])\b|\ba/c\b")
 _PAN_CUE = re.compile(r"\bpan\b")
+_OTHER_NUMBER_BEFORE = re.compile(
+    r"\b(?:reference|ref|ticket|complaint|order|transaction|txn|utr|application|request|tracking"
+    r"|loan|policy|case|service)\s+(?:number|no|id)\b[^\d.?!]{0,12}$"
+)
 _CUE_BEFORE, _CUE_AFTER = 60, 25  # characters searched on each side
 
 _PAN_WHOLE = re.compile(r"(?<![^\W_])[a-z]{5}\d{4}[a-z](?![^\W_])")
@@ -163,12 +167,17 @@ def identifier_parts(
     """Return the pieces of an utterance that could belong to an identifier, in order.
 
     These are digit groups that are not ``figures`` (numeric-view spans of amounts, dates and
-    counts), groups like "1234f", and five letters that were spelled out or written in capitals.
+    counts), helpline or reference numbers; groups like "1234f"; and five letters that were spelled
+    out or written in capitals.
     """
     numeric = text.numeric.text
     spans = []
     for stream in digit_streams(text):
-        if stream[0].digits.startswith(_TOLL_FREE):
+        first = stream[0]
+        is_other = _OTHER_NUMBER_BEFORE.search(
+            numeric, max(0, first.start - _CUE_BEFORE), first.start
+        )
+        if is_other or first.digits.startswith(_TOLL_FREE):
             continue
         for chunk in stream:
             if not any(start < chunk.end and chunk.start < end for start, end in figures):
@@ -318,10 +327,16 @@ def _is_cued(numeric: str, cue: re.Pattern[str], start: int, end: int) -> bool:
 
 def _kind_of(numeric: str, digits: str, start: int, end: int) -> tuple[PiiKind, bool, bool] | None:
     """Return a digit string's type, whether it passes the checks, and whether it is cued."""
-    if aadhaar_valid(digits):
-        return PiiKind.AADHAAR, True, _is_cued(numeric, _AADHAAR_CUE, start, end)
-    if card_valid(digits):
-        return PiiKind.CARD, True, _is_cued(numeric, _CARD_CUE, start, end)
+    # One in ten numbers of the right length passes a checksum by chance, so a number introduced as
+    # something else needs its type to be named.
+    is_other = bool(_OTHER_NUMBER_BEFORE.search(numeric, max(0, start - _CUE_BEFORE), start))
+    for kind, is_valid, cue in (
+        (PiiKind.AADHAAR, aadhaar_valid(digits), _AADHAAR_CUE),
+        (PiiKind.CARD, card_valid(digits), _CARD_CUE),
+    ):
+        cued = _is_cued(numeric, cue, start, end)
+        if is_valid and (cued or not is_other):
+            return kind, True, cued
     # An account number can look like a mobile number; the word right before it decides.
     if len(digits) == 10 and _ACCOUNT_CUE.search(numeric, max(0, start - 20), start):
         return PiiKind.ACCOUNT, True, True

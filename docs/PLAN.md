@@ -35,13 +35,20 @@ cold timed run recorded.
 **Exit:** `make test-fast` green; coverage of `normalize/` + `extract/` ≥ 90 %.
 
 ## P3 — Policy engine, detectors, verdict, streaming core (🤖, Fri 21:00–01:00)
-- [ ] `policies/policy.schema.json`, `policies/rbi_recovery.yaml` (2027 + pre-2027 variants),
+P3a (done):
+- [x] `policies/policy.schema.json`, `policies/rbi_recovery.yaml` (2027 + pre-2027 variants),
       `policies/core_safety.yaml`, `policies/thresholds.yaml`
-- [ ] loader (validation, sha256, effective dating), registry, atomic reload
-- [ ] all detector types in SPEC §3; every rule in SPEC §5.1 wired
-- [ ] `engine/state.py` auth FSM, `streaming.py`, `guard.py`, `verdict.py`, `auditor.py`
+- [x] loader (validation, sha256, effective dating), registry, atomic reload
+- [x] deterministic detectors: time_window, required_utterance, sequence, fact_consistency, pii_exposure, solicitation
+- [x] `engine/state.py` auth FSM, `streaming.py`, `verdict.py`, `auditor.py`
+- [x] unit tests per deterministic detector incl. hard negatives; 24 fixture calls
+
+P3b (pending):
+- [ ] behavioural detectors: conditional_response, authorization_scope, semantic_class (lexicon), ai_honesty;
+      every rule in SPEC §5.1 wired (remove the strict xfail in `tests/integration/test_rule_fixtures.py`)
+- [ ] `engine/guard.py`
 - [ ] `callguard audit --input f.jsonl --out verdicts.jsonl` works; plain-text input works
-- [ ] unit tests per detector incl. hard negatives
+- [ ] unit tests and fixture calls for the behavioural rules
 **Exit:** hand-written fixture calls (≥ 1 positive + ≥ 1 hard negative per rule) all correct.
 
 ## P4 — System invariants suite (🤖, interleaved with P3, finish Sat 08:30)
@@ -129,3 +136,4 @@ the property (verify once by mutation, note it in the Session Log).
 | Fri 04 Dec 21:59 | P1 | Pinned skeleton, offline container, import-rule tests; `make test` green from PowerShell and Git Bash (30 tests), `make run` prints stub scorecard. Commit "p1: reproducible skeleton" |
 | Fri 04 Dec 22:08 | P1 | Cold timed run of 4801c30: **395 s, over the 180 s limit** (build 393 s, run < 1 s). Almost all of it is downloading: package step 204 s at about 0.4 MB/s on this link. Open: shrink the image download and re-time on a faster link |
 | Fri 04 Dec 22:58 | P2 | Schema, IO, normalization, extraction, `io validate`. 503 tests green locally and in Docker, 171 table-driven normalization cases, 99 % branch coverage of `normalize/` + `extract/`. Breaking the Verhoeff table, Luhn and the OffsetMap (4 mutations) each failed the tests. Commit "p2: customer signals and probe fixes" |
+| Fri 04 Dec 23:37 | P3 | **P3a done, P3b pending.** 24 fixture calls (12 files) exact; 804 tests green locally and in Docker; 8 deliberate breaks each failed the tests. Fresh sentences with expectations written first: 40/50 on the first run, 24/26 on a second batch after general fixes. Informal p99 0.5 ms per turn on a quiet machine, up to 2.8 ms when busy. Commit "p3a: policy engine + deterministic detectors" |

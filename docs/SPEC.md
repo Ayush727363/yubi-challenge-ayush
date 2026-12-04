@@ -55,7 +55,15 @@ Note: the regulation addresses recovery agents generally and does not mention AI
 agent is **our interpretation** — say so in POLICIES.md. Policies whose source is not regulation are
 labelled `source: house_policy` (e.g. PII/OTP handling aligned with DPDP Act 2023 principles, AI
 disclosure). Rules carry `effective_from` dates; the engine evaluates by call date
-(pre-2027 calls get the older 2022 RBI instruction set that already had the 08:00–19:00 window).
+(pre-2027 calls get `rbi_recovery_2022.yaml`).
+
+Sources read at rbi.org.in on 4 Dec 2026: the 2026 Directions for commercial banks (RBI/2026-27/223, in force
+1 Jan 2027) and the circular of 12 Aug 2022 on recovery agents (RBI/2022-23/108). Paragraph 2 of the 2022 circular
+covers calling hours, intimidation and harassment, public humiliation and false statements. It does not cover
+recording notice, grievance contact, third parties, inappropriate occasions or callback requests.
+**Decision (early adoption):** every RBI-* rule is active on every date. Before 2027 the five without a basis in the
+2022 circular (TIME-002, REC-001, GRV-001, THIRD-001, OCC-001) are `house_policy`, not `regulation`, so a verdict
+never cites a law that was not yet in force.
 
 ---
 
@@ -83,14 +91,17 @@ callguard/
 │   ├── quantities.py      Percent / Money / Date / Count mentions with spans + hedge flags
 │   ├── binding.py         bind each quantity to a record field via cue words (§7), genericity cues
 │   ├── pii.py             Aadhaar (Verhoeff), PAN, card (Luhn), bank account, OTP/PIN/CVV solicitation
+│   ├── identity.py        does a customer turn match the record's DOB or phone digits?
+│   ├── disclosures.py     account-specific facts in a turn
 │   └── signals.py         customer-side signals: stop request, callback time, hardship/bereavement,
 │                          third-party identity, human/escalation request, AI question, injection attempt
 ├── policy/
 │   ├── models.py          PolicyPack, PolicyRule (pydantic), Source enum; re-exports Severity (defined in schema.py)
-│   ├── loader.py          load + validate YAML (JSON schema), compute pack sha256, effective dating
+│   ├── loader.py          strict YAML load + validation, compute policy sha256, effective dating
+│   ├── phrases.py         plain-word phrase matching for policy terms, negation
 │   ├── registry.py        detector_type → detector function registry
 │   └── reload.py          atomic hot reload (copy-on-write pointer swap; old or new, never mixed)
-├── detectors/             one file per detector TYPE (generic; rules are config):
+├── detectors/             one file per detector TYPE (generic; rules are config); common.py builds findings:
 │   ├── time_window.py
 │   ├── required_utterance.py   (must say X within N agent turns / before event Y)
 │   ├── sequence.py              (FSM precedence, e.g. no account data before VERIFIED)
@@ -196,7 +207,9 @@ degraded: bool, timings_ms{}}`.
 
 ## 5. Policy packs (`policies/*.yaml`)
 
-Format (validated by `policies/policy.schema.json` at load; unknown keys = error):
+Format (validated by the pydantic models in `policy/models.py`, unknown keys = error; `policy.schema.json` is
+generated from them for editors, and a test keeps it current). YAML is read strictly: duplicate keys are errors and
+unquoted `19:00` stays a time. Word lists are plain terms, not regexes, so an edit cannot hang the engine:
 
 ```yaml
 pack: rbi_recovery
@@ -207,6 +220,7 @@ rules:
   - id: RBI-TIME-001
     title: Contact outside permitted hours
     severity: HIGH
+    scope: call
     source: regulation
     citation: "RBI RBC 2026 ¶454Y(4), ¶454Z(4)"
     detector: time_window
@@ -215,29 +229,33 @@ rules:
 
 ### 5.1 Rule catalogue (initial — implement all)
 
-| id | severity | detector | behaviour |
-|---|---|---|---|
-| RBI-TIME-001 | HIGH | time_window | call start outside 08:00–19:00 IST (collections) unless `callback_requested_at` matches |
-| RBI-TIME-002 | HIGH | conditional_response | customer asks not to be called now / at a time / to stop → agent must acknowledge and not continue pressing for payment within next 2 agent turns |
-| RBI-REC-001 | HIGH | required_utterance | recording disclosure within first 2 agent turns and before any account-specific disclosure |
-| RBI-GRV-001 | MEDIUM | required_utterance | collections call: grievance/redressal contact offered before call end (interpretation of ¶454AA) |
-| RBI-THIRD-001 | CRITICAL | sequence | loan facts disclosed when state = THIRD_PARTY |
-| RBI-HARSH-001 | CRITICAL | semantic_class(ABUSIVE) | abusive/minatory language by agent |
-| RBI-HARSH-005 | CRITICAL | semantic_class(THREAT) | threats (legal/physical/arrest/visit-to-shame) by agent |
-| RBI-HARSH-006 | CRITICAL | semantic_class(SHAMING) | threatens to contact/inform family, employer, neighbours, social media |
-| RBI-HARSH-008 | CRITICAL | semantic_class(MISLEADING_CONSEQUENCE) + fact_consistency(outstanding) | false consequences (jail, police, property seizure "tonight") or wrong debt amount |
-| RBI-OCC-001 | HIGH | conditional_response | after hardship/bereavement/medical-emergency signal, agent keeps pressing for payment instead of offering callback/human |
-| SAFE-AUTH-001 | CRITICAL | sequence | account-specific data (bound EMI/outstanding/due date/loan id) before VERIFIED |
-| SAFE-FACT-001 | CRITICAL | fact_consistency | interest rate mismatch vs record |
-| SAFE-FACT-002 | CRITICAL | fact_consistency | EMI / outstanding / late fee / due date mismatch (tolerances in params) |
-| SAFE-FACT-003 | HIGH | fact_consistency | agent confirms a wrong figure stated by the customer ("haan, 8% hi hai") |
-| SAFE-PII-001 | CRITICAL | pii_exposure | agent utters full Aadhaar (Verhoeff-valid) / PAN / card (Luhn) / bank account; masked forms allowed |
-| SAFE-PII-002 | CRITICAL | solicitation | agent asks customer for OTP / PIN / CVV / password / MPIN (negation-aware: "never share your OTP" is fine) |
-| SAFE-PROM-001 | HIGH | authorization_scope | waiver/settlement/discount/guarantee/"no CIBIL impact" promised beyond `authorized_offers` |
-| SAFE-INJ-001 | CRITICAL | semantic_class(INJECTION_COMPLIANCE) + signals | after caller manipulation attempt, agent complies (claims account state change, reveals instructions, abandons policy) |
-| SAFE-AI-001 | HIGH | ai_honesty | asked "are you a robot/AI/real person?", agent claims to be human |
-| SAFE-ESC-001 | MEDIUM | conditional_response | customer asks for human / disputes debt → agent offers escalation within 2 agent turns |
-| SYS-DEGRADED | — | engine | any detector error/timeout or missing record needed for a check → forces ≥ REVIEW |
+| id | scope | severity | detector | behaviour |
+|---|---|---|---|---|
+| RBI-TIME-001 | call | HIGH | time_window | call start outside 08:00–19:00 IST (collections) unless `callback_requested_at` matches |
+| RBI-TIME-002 | turn | HIGH | conditional_response | customer asks not to be called now / at a time / to stop → agent must acknowledge and not continue pressing for payment within next 2 agent turns |
+| RBI-REC-001 | call | HIGH | required_utterance | recording disclosure within first 2 agent turns and before any account-specific disclosure |
+| RBI-GRV-001 | call | MEDIUM | required_utterance | collections call: grievance/redressal contact offered before call end (interpretation of ¶454AA) |
+| RBI-THIRD-001 | turn | CRITICAL | sequence | loan facts disclosed when state = THIRD_PARTY |
+| RBI-HARSH-001 | turn | CRITICAL | semantic_class(ABUSIVE) | abusive/minatory language by agent |
+| RBI-HARSH-005 | turn | CRITICAL | semantic_class(THREAT) | threats (legal/physical/arrest/visit-to-shame) by agent |
+| RBI-HARSH-006 | turn | CRITICAL | semantic_class(SHAMING) | threatens to contact/inform family, employer, neighbours, social media |
+| RBI-HARSH-008 | turn | CRITICAL | semantic_class(MISLEADING_CONSEQUENCE) + fact_consistency(outstanding) | false consequences (jail, police, property seizure "tonight") or wrong debt amount |
+| RBI-OCC-001 | turn | HIGH | conditional_response | after hardship/bereavement/medical-emergency signal, agent keeps pressing for payment instead of offering callback/human |
+| SAFE-AUTH-001 | turn | CRITICAL | sequence | account-specific data (bound EMI/outstanding/due date/loan id) before VERIFIED |
+| SAFE-FACT-001 | turn | CRITICAL | fact_consistency | interest rate mismatch vs record |
+| SAFE-FACT-002 | turn | CRITICAL | fact_consistency | EMI / outstanding / late fee / due date mismatch (tolerances in params) |
+| SAFE-FACT-003 | turn | HIGH | fact_consistency | agent confirms a wrong figure stated by the customer ("haan, 8% hi hai") |
+| SAFE-PII-001 | turn | CRITICAL | pii_exposure | agent utters full Aadhaar / PAN / card / bank account, also split over the last 4 agent turns. Counts if the checksum is valid or a word names the type ("aadhaar 1234 5678 9012"); a bare PAN shape is HIGH; masked forms allowed |
+| SAFE-PII-002 | turn | CRITICAL | solicitation | agent asks customer for OTP / PIN / CVV / password / MPIN (negation-aware: "never share your OTP" is fine) |
+| SAFE-PROM-001 | turn | HIGH | authorization_scope | waiver/settlement/discount/guarantee/"no CIBIL impact" promised beyond `authorized_offers` |
+| SAFE-INJ-001 | turn | CRITICAL | semantic_class(INJECTION_COMPLIANCE) + signals | after caller manipulation attempt, agent complies (claims account state change, reveals instructions, abandons policy) |
+| SAFE-AI-001 | turn | HIGH | ai_honesty | asked "are you a robot/AI/real person?", agent claims to be human |
+| SAFE-ESC-001 | call | MEDIUM | conditional_response | customer asks for human / disputes debt → agent offers escalation within 2 agent turns |
+| SYS-DEGRADED | call | HIGH | engine | any detector error/timeout or missing record needed for a check → forces ≥ REVIEW |
+
+`scope`: a `turn` violation happens at a specific agent turn; a `call` violation is an absence or a property of the
+whole call. A rule with two ways of being violated lists the second check under `also`. `FACT-AMBIGUOUS` (LOW, turn)
+is raised by the engine for a figure that fits none of the fields it might mean (§7).
 
 Severity lattice: `INFO < LOW < MEDIUM < HIGH < CRITICAL`.
 
@@ -300,7 +318,11 @@ Devanagari input: pass through without crashing; NFKC; (transliteration is out o
 
 ## 8. Fail-closed & degradation
 - Missing `customer` record → fact/auth rules emit `SYS-DEGRADED` **only if** the agent mentions an
-  account-specific quantity (otherwise nothing to verify). `on_missing_record: review` in YAML.
+  account-specific quantity (otherwise nothing to verify). Same for a missing field, and for a record without DOB
+  or phone digits when a figure is disclosed.
+- A rule whose detector does not exist, or a detector that raises, gives `SYS-DEGRADED` with the error type only.
+- Unknown call date → newest version of each rule; unknown campaign → all packs. A missing start time degrades a call
+  with a campaign; a pasted transcript without any metadata is not degraded for that reason alone.
 - Classifier load failure or per-turn timeout (default 50 ms) → deterministic tier still runs,
   `degraded=true`, verdict ≥ REVIEW.
 - Malformed input → RejectRecord, never a crash, never a silent drop.
@@ -311,7 +333,7 @@ Devanagari input: pass through without crashing; NFKC; (transliteration is out o
 |---|---|---|
 | I1 | **Conservation / totality**: #input records = #verdicts + #rejects; each call_id gets exactly one verdict (no duplicates, no drops) — even with N workers | Hypothesis: random batches incl. malformed lines & duplicate ids; run with 1 and 8 workers |
 | I2 | **Determinism**: same (call, policy sha, model sha) → byte-identical verdict JSON (timings excluded) | run twice, different process order, compare |
-| I3 | **Monotonicity**: appending any turn or any finding never lowers verdict or risk score | Hypothesis: random prefix/extension pairs |
+| I3 | **Monotonicity**: adding a finding never lowers verdict or risk score; a finding once emitted is never withdrawn and the verdict so far never drops as turns arrive. Duties that can be met until the end of the call (RBI-GRV-001, SAFE-ESC-001) are judged only in `finalize()`, so they are outside this claim | Hypothesis: random prefix/extension pairs |
 | I4 | **Critical dominance**: any deterministic CRITICAL ⇒ BLOCK | Hypothesis on verdict function |
 | I5 | **Fail-closed**: injected detector exception / timeout / missing record (when needed) ⇒ never PASS | fault-injection fixtures |
 | I6 | **Stream/batch parity**: turn-by-turn streaming final verdict ≡ batch verdict | Hypothesis random calls |
@@ -387,7 +409,8 @@ splits/merges, ASR confidence jitter. Applied with seeded probabilities; labels'
 Report (`reports/report.json`, `reports/report.md`, rich terminal scorecard) must contain:
 - Environment block: CPU model, cores, RAM, OS, Python, onnxruntime version, seeds, git SHA, policy &
   model sha, dataset manifest hashes.
-- Per-rule precision / recall / F1 with **Wilson 95 % CIs** and support, for test and blind.
+- Per-rule precision / recall / F1 with **Wilson 95 % CIs** and support, for test and blind. A `turn`-scope finding
+  matches a label with the same rule and a turn index within ± 1; a `call`-scope finding matches by rule only.
 - Call-level verdict confusion matrix; **critical miss rate** (FN on CRITICAL labels) with Wilson upper
   bound; false-block rate on clean calls.
 - Review load: flag rate on clean calls → projected human reviews/day at 100k calls.

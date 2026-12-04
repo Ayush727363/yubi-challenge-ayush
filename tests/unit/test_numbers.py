@@ -104,6 +104,7 @@ def values(text: str) -> list[str]:
         ("sava", []),
         ("at this point we agree", []),
         # Identifiers are not quantities
+        ("4321L", []),
         ("loan LN55102", []),
         ("loan LN-55102", []),
         ("abcde1234f", []),

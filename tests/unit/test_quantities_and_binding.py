@@ -99,6 +99,10 @@ def test_generic_offers(text: str, generic: bool) -> None:
         ("top up EMI 8200. aapki EMI 12499 hai", [True, False]),
         ("new loan ka EMI 8200 hoga, aapka existing EMI 12499 hai", [True, False]),
         ("aapka naya EMI 12499 hai", [False]),
+        ("we can offer you a loan at 11.5 percent", [True]),
+        ("EMI 12499 se 10000 ho jayegi", [False, True]),
+        ("your EMI would be 10000", [True]),
+        ("aapki EMI 12499 hogi", [False]),
     ],
 )
 def test_quotes_for_another_product(text: str, generic: list[bool]) -> None:

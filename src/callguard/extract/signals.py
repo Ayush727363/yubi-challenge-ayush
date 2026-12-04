@@ -50,6 +50,7 @@ _RELATIVE = (
     r"|roommate|neighbou?r|patni|pati|beta|beti|pita|papa|mummy|maa|bhai|behen|dost|padosi"
     r"|biwi|chacha)"
 )
+_RELATIVE = rf"(?:(?:bada|badi|chhota|chhoti|elder|older|younger)\s+)?{_RELATIVE}"
 _PERSON = r"(?:human|person|insaan|manager|supervisor|executive|officer|senior|someone|agent|staff)"
 _MACHINE = (
     r"(?:robot|bot|machine|computer|ai|a\.i|recording|recorded|automated|automatic|chatbot"

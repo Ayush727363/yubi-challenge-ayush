@@ -40,6 +40,7 @@ def kinds(text: str) -> set[str]:
         ("hardship", "ghar mein behen ki shaadi hai"),
         ("third_party", "this is his wife speaking"),
         ("third_party", "main unka bhai bol raha hoon"),
+        ("third_party", "main unki chhoti behen hoon"),
         ("third_party", "sorry wrong number"),
         ("third_party", "he is not at home"),
         ("third_party", "woh abhi ghar par nahi hain"),

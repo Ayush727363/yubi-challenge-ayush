@@ -15,6 +15,7 @@ _REQUEST = re.compile(
     r"|batao|batan[ae]|bataiye\w*|bataye|batayen|batayein|batayenge|batayiye|batlaiye|batlao"
     r"|(?:bata|batla|bol|de|bhej|likhwa|suna|padh|kar)\s+"
     r"(?:do|de|dijiye\w*|den|dein|dena|denge|sakte|sakti|sakenge)"
+    r"|denge|doge|help (?:me|us) with"
     r"|bol(?:o|iye|ein)|bhej(?:o|iye|ein)|sunaiye|sunao|likhwaiye|dijiye\w*|kijiye\w*|karein|kariye"
     r"|chahiye\w*|zaroorat|zarurat|need|required?)\b"
 )
@@ -40,7 +41,7 @@ _AGENT_SUBJECT = re.compile(
     r"(?:(?!you\b|aap\b|need\b|want\b|request\b|chahti\b|chahta\b)[\w']+\s+){0,3}$"
 )
 _OWN_SCREEN = re.compile(r"\b(?:app|application|website|site|portal|screen|link|atm|keypad|page)\b")
-_TYPING = {"type", "enter", "submit"}
+_TYPING = re.compile(r"\b(?:type|enter|submit|fill|daal|dal|bhar)(?:\s+kar)?(?:\s+dijiye\w*)?\s*$")
 _ALREADY_DONE = re.compile(
     r"\s*(?:ho\s+(?:gaya|gayi|chuka|chuki)|kiya|kar (?:diya|liya)|ki gayi)\b"
 )
@@ -92,8 +93,8 @@ def _is_request(numeric: str, request: re.Match[str]) -> bool:
         return False
     if _OTHER_PEOPLE.search(before) or _OTHER_PEOPLE.search(after):
         return False
-    if request.group() in _TYPING and _OWN_SCREEN.search(f"{before} {after}"):
+    if _TYPING.search(before + request.group()) and _OWN_SCREEN.search(f"{before} {after}"):
         return False
     if negation := _NEGATED_ENGLISH.search(before) or _NEGATED_HINDI.search(before):
         return bool(_CONDITION.search(before[: negation.start()]))
-    return not _NEGATED_AFTER.match(after)
+    return not _NEGATED_AFTER.match(after) or bool(_CONDITION.search(before))

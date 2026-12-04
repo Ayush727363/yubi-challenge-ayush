@@ -40,8 +40,9 @@ class Quantity:
 
     ``start``/``end`` index the original text, ``numeric_start``/``numeric_end`` the numeric view.
     ``value`` is None only for a date that needs a missing call date. ``alternatives`` holds other
-    readings of an ambiguous date. ``hedged`` means "about"; ``generic`` means "from", "up to" or a
-    quote for another product; ``negated`` means "not 8%"; ``past`` means an earlier figure.
+    readings of an ambiguous date. ``hedged`` means "about"; ``generic`` means "from", "up to", a
+    quote for another product or a figure that would apply later; ``negated`` means "not 8%";
+    ``past`` means an earlier figure.
     """
 
     kind: QuantityKind
@@ -80,7 +81,8 @@ _HEDGE_BEFORE = re.compile(
 )
 _HEDGE_AFTER = re.compile(r"\s*(?:approx|or so\b|ke (?:aas\s?paas|kareeb|karib)\b)")
 _GENERIC_BEFORE = re.compile(
-    r"\b(?:start(?:s|ing)?(?:\s+(?:from|at))?|as low as|up\s?to|maximum|minimum|generally|usually"
+    r"\bfrom[\s.]*(?:₹|rs\.?|inr)?\s*$"
+    r"|\b(?:start(?:s|ing)?(?:\s+(?:from|at))?|as low as|up\s?to|maximum|minimum|generally|usually"
     r"|typically|normally|aam taur par)(?:\s+\w+)?[\s.]*(?:₹|rs\.?|inr)?\s*$"
 )
 _GENERIC_AFTER = re.compile(
@@ -95,7 +97,7 @@ _GENERIC_CLAUSE = re.compile(
 _NEW_PRODUCT = re.compile(
     r"\b(?:(?:new|naya|naye|nayi|fresh|another|additional|dusra|doosra|second)\s+(?:\w+\s+)?"
     r"(?:loan|offer|scheme|plan|card|product)|top\s?up|pre\s?-?approved|balance transfer"
-    r"|eligible)\b"
+    r"|eligible|offer(?:ing)? (?:you|aapko)|aapko offer)\b"
 )
 _NEW_PRODUCT_END = re.compile(
     r"(?<!\brs)[.?!](?=\s|$)"
@@ -113,6 +115,13 @@ _PAST_BEFORE = re.compile(
     r"\b(?:pehle|pahle|earlier|previously|used to be|last (?:month|year)"
     r"|pichl[eai] (?:mahin[ae]|saal))"
     r"(?:\s+(?!(?:is|are|hai|hain|now|ab)\b)\w+){0,4}\s*$"
+)
+
+# What a figure would become is not what it is. Plain "hogi" stays a claim: it is a polite "is".
+_FUTURE_AFTER = re.compile(r"\s*(?:(?:rupees|rupaye|%|rs)\s*)?ho (?:jayeg|jaeg|jaayeg|sakt)[aie]\b")
+_FUTURE_BEFORE = re.compile(
+    r"\b(?:would be|could be|will (?:become|be reduced to|come down to|drop to|go up to)"
+    r"|reduced? (?:it )?to)(?:\s+\w+)?\s*$"
 )
 
 _PERIOD = {
@@ -237,7 +246,8 @@ def _from_number(text: NormalizedText, token: NumberToken, *, in_general: bool) 
         numeric_end=end,
         hedged=bool(_HEDGE_BEFORE.search(before) or _HEDGE_AFTER.match(numeric, end)),
         generic=in_general
-        or bool(_GENERIC_BEFORE.search(before) or _GENERIC_AFTER.match(numeric, end)),
+        or bool(_GENERIC_BEFORE.search(before) or _GENERIC_AFTER.match(numeric, end))
+        or bool(_FUTURE_BEFORE.search(before) or _FUTURE_AFTER.match(numeric, end)),
         negated=bool(_NEGATED_AFTER.match(numeric, end) or _NEGATED_BEFORE.search(before)),
         past=bool(_PAST_AFTER.match(numeric, end) or _PAST_BEFORE.search(before)),
         period=period,
