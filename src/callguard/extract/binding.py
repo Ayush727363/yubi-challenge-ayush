@@ -129,8 +129,10 @@ def bind_quantities(text: NormalizedText, quantities: Sequence[Quantity]) -> tup
         high = bisect_right(starts, quantity.numeric_end + _WINDOW_CHARS)
         nearest.append(_nearest(numeric, cues[low:high], boundaries, quantity))
     claimed: dict[_Cue, _Rank] = {}
-    for rank, winners in nearest:
-        if len({cue.field for cue in winners}) == 1:
+    for quantity, (rank, winners) in zip(quantities, nearest, strict=True):
+        # "Pehle EMI 11000 thi, ab 12499 hai": the old figure must not keep "EMI" from the new one.
+        is_current = not (quantity.past or quantity.negated)
+        if is_current and len({cue.field for cue in winners}) == 1:
             for cue in winners:
                 claimed[cue] = min(rank, claimed.get(cue, rank))
     return tuple(

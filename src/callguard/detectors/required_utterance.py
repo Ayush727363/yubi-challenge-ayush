@@ -21,17 +21,18 @@ def detect(ctx: CallContext, rule: PolicyRule, params: RequiredUtteranceParams) 
     if params.within_agent_turns is None:
         is_due = params.only_if is None or rule.id in state.triggered
         return [finding(rule, "required_utterance")] if ctx.phase is Phase.END and is_due else []
+    if ctx.phase is Phase.SPEECH_END and state.speeches == params.within_agent_turns:
+        details = {"missed": f"not said by agent turn {params.within_agent_turns}"}
+        last = state.speech.last if state.speech else None
+        return [finding(rule, "required_utterance", last, details=details)]
     view = ctx.turn
-    if view is None or not view.is_agent or state.agent_turns >= params.within_agent_turns:
+    if view is None or not view.is_agent or not view.disclosures or not params.before_disclosure:
+        return []
+    if state.speeches_before >= params.within_agent_turns:
         return []
     said = find_phrase(view.text.numeric.text, params.utterance)
-    if params.before_disclosure and view.disclosures:
-        first = view.disclosures[0]
-        if said is None or view.text.numeric.to_original(*said)[0] > first.start:
-            details = {"missed": "account details came first"}
-            span = (first.start, first.end)
-            return [finding(rule, "required_utterance", view, span, details=details)]
-    if said is None and state.agent_turns + 1 == params.within_agent_turns:
-        details = {"missed": f"not said by agent turn {params.within_agent_turns}"}
-        return [finding(rule, "required_utterance", view, details=details)]
-    return []
+    first = view.disclosures[0]
+    if said and view.text.numeric.to_original(*said)[0] < first.start:
+        return []
+    details = {"missed": "account details came first"}
+    return [finding(rule, "required_utterance", view, (first.start, first.end), details=details)]

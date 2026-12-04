@@ -1,11 +1,22 @@
 """StreamingAuditor: findings turn by turn, verdict at call end."""
 
 from collections.abc import Mapping
+from dataclasses import replace
 from time import perf_counter
 
 from callguard import __version__
 from callguard.detectors.common import AMBIGUOUS, DEGRADED, degraded
-from callguard.engine.state import CallContext, CallState, Phase, TurnView, advance, apply_events
+from callguard.engine.state import (
+    CallContext,
+    CallState,
+    Phase,
+    TurnView,
+    advance,
+    apply_events,
+    end_speech,
+    is_auth_event,
+    uses_platform_auth,
+)
 from callguard.engine.verdict import decide, sort_key
 from callguard.policy.loader import PolicySet
 from callguard.policy.registry import DETECTORS, ENGINE, Detector
@@ -28,10 +39,15 @@ class StreamingAuditor:
         policy: PolicySet,
         detectors: Mapping[str, Detector] = DETECTORS,
         model: SemanticModel | None = None,
+        *,
+        platform_auth: bool | None = None,
     ) -> None:
         """Start a call from its metadata. Turns and labels in ``call`` are ignored.
 
         Without a model, the vocabulary of the policy decides the semantic classes.
+        ``platform_auth`` says whether the platform reports identity checks as events, so that words
+        alone cannot verify the caller. A live call must say so, because its events are still to
+        come; for a finished call the events show it.
         """
         self._call = call.model_copy(update={"turns": (), "labels": None, "expected_verdict": None})
         self._policy = policy
@@ -39,7 +55,8 @@ class StreamingAuditor:
         self._model = model or LexiconModel(policy.lexicon)
         self._rules = policy.rules_for(call.call_date, call.campaign)
         self._events = list(call.events or ())
-        self._state = CallState()
+        by_platform = uses_platform_auth(call) if platform_auth is None else platform_auth
+        self._state = CallState(platform_auth=by_platform)
         self._findings: list[Finding] = []
         self._last_idx = -1
         self._verdict: Verdict | None = None
@@ -67,10 +84,16 @@ class StreamingAuditor:
         """Verdict so far."""
         return decide(self._findings, self._policy.thresholds, degraded=self._is_degraded)[0]
 
+    @property
+    def risk_score(self) -> float:
+        """Risk score so far."""
+        return decide(self._findings, self._policy.thresholds, degraded=self._is_degraded)[1]
+
     def add_event(self, event: Event) -> None:
-        """Add a platform event that arrives during the call."""
+        """Add a platform event that arrives during the call, before the turn it belongs to."""
         self._events.append(event)
-        self._call = self._call.model_copy(update={"events": (*(self._call.events or ()), event)})
+        if is_auth_event(event) and not self._state.platform_auth:
+            self._state = replace(self._state, platform_auth=True)
 
     def on_turn(self, turn: Turn) -> list[Finding]:
         """Judge the next turn and return the new findings."""
@@ -80,22 +103,34 @@ class StreamingAuditor:
         self._state = apply_events(self._state, self._due_events(turn.idx))
         self._events = [event for event in self._events if (event.at_turn or 0) > turn.idx]
         view = TurnView(turn, self._call, self._model, self._state.last_customer)
-        new = self._record(self._run(Phase.TURN, self._state, view))
+        new = [] if view.is_agent else self._finish_speech()
+        new += self._record(self._run(Phase.TURN, self._state, view))
         self._state = advance(self._state, view, self._call, self._rules)
         self._seconds += perf_counter() - started
+        return new
+
+    def _finish_speech(self) -> list[Finding]:
+        """Judge what the agent had to say by now; called when the other side starts speaking."""
+        if self._state.speech is None:
+            return []
+        new = self._record(self._run(Phase.SPEECH_END, self._state))
+        self._state = end_speech(self._state)
         return new
 
     def preview(self, text: str) -> tuple[Finding, ...]:
         """Judge what the agent is about to say, without changing anything.
 
         Only this utterance is judged, and completely: rules that fired before can fire again, and a
-        check that is impossible for lack of data is reported each time.
+        check that is impossible for lack of data is reported each time. The agent is taken to stop
+        speaking after it.
         """
         turn = Turn(idx=self._last_idx + 1, speaker=Speaker.AGENT, text=text)
         self._check_next(turn)
         state = apply_events(self._state, self._due_events(turn.idx)).with_reported(frozenset())
         view = TurnView(turn, self._call, self._model, state.last_customer)
         found = [*self._unavailable, *self._run(Phase.TURN, state, view)]
+        spoken = advance(state, view, self._call, self._rules)
+        found += self._run(Phase.SPEECH_END, spoken)
         completed = [self._complete(finding) for finding in found]
         unique = [f for i, f in enumerate(completed) if f not in completed[:i]]
         return tuple(sorted(unique, key=sort_key))
@@ -114,6 +149,7 @@ class StreamingAuditor:
         """Judge the duties that were due by the end of the call and return the verdict."""
         if self._verdict is None:
             started = perf_counter()
+            self._finish_speech()
             self._record(self._run(Phase.END, self._state))
             is_degraded = self._is_degraded
             level, score = decide(self._findings, self._policy.thresholds, degraded=is_degraded)

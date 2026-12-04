@@ -52,16 +52,18 @@ def _completed(
     ctx: CallContext, view: TurnView, rule: PolicyRule, params: PiiExposureParams
 ) -> list[Finding]:
     """Join the identifier pieces of recent agent turns with those of this turn."""
-    current = list(view.identifier_parts)
+    current = [part for part in view.identifier_parts if not part.is_other]
     if not current:
         return []
-    earlier_turns = params.join_agent_turns - 1
-    recent = ctx.state.identifiers[-earlier_turns:] if earlier_turns else ()
+    others = params.join_agent_turns - 1
+    recent = [*(ctx.state.recent[-others:] if others else ())]
+    if ctx.state.speech:
+        recent.append(ctx.state.speech)
     named = view.named_kinds.union(
-        *(spoken.named for spoken in recent),
+        *(speech.named_kinds for speech in recent),
         *(customer.named_kinds for customer in ctx.state.customer_since_agent),
     )
-    earlier = [(spoken.turn_idx, part) for spoken in recent for part in spoken.parts]
+    earlier = [(turn, p) for speech in recent for turn, p in speech.parts if not p.is_other]
     for turns, parts, count in _joined(earlier, current):
         kind = _kind_of(parts, named)
         if kind in params.kinds:

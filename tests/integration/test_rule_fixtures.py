@@ -8,55 +8,18 @@ script with ``--write`` to regenerate it, or with a file of audit results to pri
 
 import sys
 from pathlib import Path
-from typing import Any, NamedTuple
 
 import orjson
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # when run as a script
+
 from callguard.engine.auditor import audit_call
-from callguard.policy.loader import load_policies, parse_yaml
 from callguard.policy.registry import DETECTORS, ENGINE
-from callguard.schema import AuditResult, CallRecord, Speaker, Verdict
+from callguard.schema import AuditResult, Speaker
+from support.fixtures import CASES, POLICIES, ROOT, Case, fired
 
-ROOT = Path(__file__).resolve().parents[2]
-CALLS = ROOT / "tests" / "fixtures" / "calls"
 JSONL = ROOT / "tests" / "fixtures" / "all_calls.jsonl"
-SPEAKERS = {"A: ": "agent", "C: ": "customer"}
-
-
-class Case(NamedTuple):
-    """A fixture call with what is expected of it."""
-
-    name: str
-    call: CallRecord
-    verdict: str
-    findings: set[tuple[str, int | None]]
-
-
-def load_cases() -> list[Case]:
-    """Read all fixture files; turns are written as ``A: text`` or ``C: text``."""
-    cases = []
-    for path in sorted(CALLS.glob("*.yaml")):
-        for kind, entry in parse_yaml(path.read_text(encoding="utf-8")).items():
-            record: dict[str, Any] = dict(entry["call"])
-            record["turns"] = [
-                {"idx": i, "speaker": SPEAKERS[line[:3]], "text": line[3:]}
-                for i, line in enumerate(record["turns"])
-            ]
-            expected = entry["expect"]
-            findings = {(rule_id, turn) for rule_id, turn in expected["findings"]}
-            call = CallRecord.model_validate(record)
-            cases.append(Case(f"{path.stem}-{kind}", call, expected["verdict"], findings))
-    return cases
-
-
-def fired(verdict: Verdict) -> set[tuple[str, int | None]]:
-    """Return the rules that fired and the turns they fired at."""
-    return {(finding.rule_id, finding.turn_idx) for finding in verdict.findings}
-
-
-POLICIES = load_policies(ROOT / "policies")
-CASES = load_cases()
 
 
 @pytest.mark.parametrize("case", CASES, ids=[case.name for case in CASES])

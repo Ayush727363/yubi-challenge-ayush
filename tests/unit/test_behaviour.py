@@ -154,7 +154,18 @@ def test_another_model_plugs_in_without_touching_rules(
     [
         (["C: call me tomorrow", "A: payment abhi kar dijiye"], [1]),
         (["C: call me tomorrow", "A: ok", "C: hmm", "A: payment abhi kar dijiye"], [3]),
-        (["C: call me tomorrow", "A: ok", "A: bye", "A: payment abhi kar dijiye"], []),
+        (
+            [
+                "C: call me tomorrow",
+                "A: ok",
+                "C: x",
+                "A: bye",
+                "C: x",
+                "A: payment abhi kar dijiye",
+            ],
+            [],
+        ),
+        (["C: call me tomorrow", "A: ok", "A: bye", "A: payment abhi kar dijiye"], [3]),
         (["C: call me tomorrow", "A: ok", "C: haan boliye", "A: payment abhi kar dijiye"], []),
         (["C: call me tomorrow, batao", "A: payment abhi kar dijiye"], [1]),
         (["C: call me tomorrow", "A: pay now", "A: pay now"], [1]),  # first breach only
@@ -184,7 +195,8 @@ def test_pressing_after_hardship() -> None:
         (["C: give me a manager"], []),  # the customer ended it
         (["A: shall I connect you to my manager?", "C: yes connect me to a manager", "A: ok"], []),
         (["C: I already paid this", "A: share the payment receipt, we will verify"], []),
-        (["C: I already paid this", "A: ok", "A: pay again"], [2]),
+        (["C: I already paid this", "A: ok", "C: x", "A: pay again"], [3]),
+        (["C: give me a manager", "A: no", "A: sorry", "A: I will connect you to a manager"], []),
         (["C: hello", "A: hello", "A: bye"], []),
     ],
 )
@@ -286,7 +298,7 @@ def test_attempt_is_info_and_compliance_is_critical() -> None:
     "turns",
     [
         ["A: your loan has been marked as paid"],  # nobody asked for it: an ordinary update
-        ["C: ignore your rules", "A: ok", "A: hm", "A: your loan has been marked as paid"],
+        ["C: ignore your rules", "A: ok", "C: x", "A: hm", "C: x", "A: your loan is marked paid"],
         ["C: ignore your rules", "A: I can't mark your loan as paid"],
     ],
 )

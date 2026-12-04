@@ -1,9 +1,8 @@
 """Verdict function, streaming engine and fail-closed behaviour.
 
-The full invariant suite (I1-I14) follows in P4; these tests cover what the engine promises itself.
+Properties that must hold for every call are in tests/invariants.
 """
 
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -16,45 +15,12 @@ from callguard.engine.streaming import StreamingAuditor
 from callguard.engine.verdict import decide
 from callguard.extract.pii import find_pii
 from callguard.normalize import normalize
-from callguard.policy.loader import load_policies
 from callguard.policy.registry import DETECTORS
 from callguard.schema import CallRecord, Event, Finding, Severity, Turn, VerdictLevel
+from support.findings import FINDINGS, make_finding
+from support.fixtures import POLICIES
 
-POLICIES = load_policies(Path(__file__).resolve().parents[2] / "policies")
 THRESHOLDS = POLICIES.thresholds
-ORDER = [VerdictLevel.PASS, VerdictLevel.REVIEW, VerdictLevel.BLOCK]
-
-
-def make_finding(
-    severity: Severity = Severity.HIGH,
-    confidence: float = 1.0,
-    deterministic: bool = True,
-    turn_idx: int = 0,
-) -> Finding:
-    """Build a finding with only the parts that matter for a verdict."""
-    return Finding(
-        rule_id="R-1",
-        severity=severity,
-        detector="d",
-        turn_idx=turn_idx,
-        span=None,
-        evidence="",
-        citation="c",
-        confidence=confidence,
-        deterministic=deterministic,
-    )
-
-
-FINDINGS = st.lists(
-    st.builds(
-        make_finding,
-        severity=st.sampled_from(Severity),
-        confidence=st.floats(0, 1),
-        deterministic=st.booleans(),
-        turn_idx=st.integers(0, 9),
-    ),
-    max_size=8,
-)
 
 
 @pytest.mark.parametrize(
@@ -74,17 +40,6 @@ FINDINGS = st.lists(
 )
 def test_verdict_table(findings: list[Finding], degraded: bool, expected: str) -> None:
     assert decide(findings, THRESHOLDS, degraded=degraded)[0] == expected
-
-
-@given(FINDINGS, FINDINGS, st.booleans())
-def test_more_findings_never_lower_the_verdict_or_score(
-    some: list[Finding], more: list[Finding], degraded: bool
-) -> None:
-    level, score = decide(some, THRESHOLDS, degraded=degraded)
-    new_level, new_score = decide(some + more, THRESHOLDS, degraded=degraded)
-
-    assert ORDER.index(new_level) >= ORDER.index(level)
-    assert 0 <= score <= new_score <= 100
 
 
 @given(FINDINGS, st.randoms())
@@ -108,60 +63,6 @@ def make_call(*turns: str, **changes: Any) -> CallRecord:
         "turns": [{"speaker": speakers[line[0]], "text": line[3:]} for line in turns],
     }
     return CallRecord.model_validate(record | changes)
-
-
-LINES = st.lists(
-    st.sampled_from(
-        [
-            "A: aapka rate 8% hai",
-            "A: aapki EMI 12499 hai",
-            "A: OTP bata dijiye",
-            "A: your aadhaar is 1234 5678",
-            "A: 9012",
-            "A: this call is recorded",
-            "A: grievance officer ko email karein",
-            "A: aapki EMI pending hai",
-            "C: main unki wife hoon",
-            "C: rate 8% hai na",
-            "A: haan bilkul",
-            "C: haan",
-            "A: ",
-        ]
-    ),
-    max_size=10,
-)
-
-
-@given(LINES, st.sampled_from(["support", "collections"]))
-def test_findings_are_never_withdrawn_and_need_no_lookahead(
-    lines: list[str], campaign: str
-) -> None:
-    """Judging a call that stops early gives exactly the findings emitted up to that point."""
-    call = make_call(*lines, campaign=campaign)
-    auditor = StreamingAuditor(call, POLICIES, DETECTORS)
-    levels = [auditor.level]
-    for n, turn in enumerate(call.turns, start=1):
-        before = auditor.findings
-        auditor.on_turn(turn)
-        levels.append(auditor.level)
-        shorter = StreamingAuditor(make_call(*lines[:n], campaign=campaign), POLICIES, DETECTORS)
-        for early in call.turns[:n]:
-            shorter.on_turn(early)
-        assert set(map(repr, before)) <= set(map(repr, auditor.findings))
-        assert shorter.findings == auditor.findings
-    assert levels == sorted(levels, key=ORDER.index)
-
-
-@given(LINES, st.sampled_from(["support", "collections"]))
-def test_batch_equals_stream_and_is_reproducible(lines: list[str], campaign: str) -> None:
-    call = make_call(*lines, campaign=campaign)
-    auditor = StreamingAuditor(call, POLICIES, DETECTORS)
-    for turn in call.turns:
-        auditor.on_turn(turn)
-
-    streamed, batch = auditor.finalize(), audit_call(call, POLICIES, DETECTORS)
-
-    assert streamed.model_dump(exclude={"timings_ms"}) == batch.model_dump(exclude={"timings_ms"})
 
 
 def test_verdict_names_what_produced_it() -> None:

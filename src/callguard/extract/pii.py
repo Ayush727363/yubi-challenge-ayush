@@ -51,13 +51,18 @@ _OTHER_NUMBER_BEFORE = re.compile(
 _CUE_BEFORE, _CUE_AFTER = 60, 25  # characters searched on each side
 
 _PAN_WHOLE = re.compile(r"(?<![^\W_])[a-z]{5}\d{4}[a-z](?![^\W_])")
-# With gaps, ordinary text fits the shape ("total 5000 a month"), so a PAN cue is required.
-_PAN_SPACED = re.compile(r"(?<![^\W_])(?!x{5})[a-z]{5}[\s-]*(?:\d[\s-]*){4}[a-z](?![^\W_])")
-
+_TOKEN = re.compile(r"[^\W_]+")
+_PAN_LENGTH = 10
+# Half of a code: letters and digits in one word. "10th", "12k" or "5pm" are not.
+_CODE_PIECE = re.compile(
+    r"(?<![^\W_])(?=[^\W_]*[a-z])(?=(?:[^\W_]*\d){2})(?!\d+(?:st|nd|rd|th|k|l|cr|am|pm)(?![^\W_]))"
+    r"[^\W_]+(?![^\W_])"
+)
 _PAN_HEAD = re.compile(r"(?<![^\W_])[a-z]{5}(?![^\W_])")
 _PAN_TAIL = re.compile(r"(?<![^\W_])\d{4}[a-z](?![^\W_])")
 
 _TOLL_FREE = ("1800", "1860")
+_MIN_PHONE_DIGITS = 10
 _ENDING_BEFORE = re.compile(
     r"(?:x{2,}|\*{2,}|\bending(?: with| in)?|\blast (?:4|four)(?: digits?)?|\baakhri (?:4|char)\w*)"
     r"(?:\s+(?:is|are|hai|hain|digits?|ank|number))?[\s:-]*$"
@@ -111,13 +116,15 @@ class DigitChunk:
 class IdentifierPart:
     """Characters of a possible identifier and their original span.
 
-    ``is_ending`` marks digits given as the end of a masked number, such as "XXXX 4821".
+    ``is_ending`` marks digits given as the end of a masked number, such as "XXXX 4821", and
+    ``is_other`` those of a helpline or reference number.
     """
 
     start: int
     end: int
     chars: str
     is_ending: bool = False
+    is_other: bool = False
 
 
 def verhoeff_valid(digits: str) -> bool:
@@ -167,35 +174,38 @@ def identifier_parts(
     """Return the pieces of an utterance that could belong to an identifier, in order.
 
     These are digit groups that are not ``figures`` (numeric-view spans of amounts, dates and
-    counts), helpline or reference numbers; groups like "1234f"; and five letters that were spelled
-    out or written in capitals.
+    counts), groups like "1234f", and five letters that were spelled out or written in capitals.
     """
     numeric = text.numeric.text
-    spans = []
+    spans = [(*match.span(), False) for match in _PAN_TAIL.finditer(numeric)]
     for stream in digit_streams(text):
-        first = stream[0]
-        is_other = _OTHER_NUMBER_BEFORE.search(
-            numeric, max(0, first.start - _CUE_BEFORE), first.start
-        )
-        if is_other or first.digits.startswith(_TOLL_FREE):
-            continue
+        is_other = _is_other_number(numeric, stream)
         for chunk in stream:
             if not any(start < chunk.end and chunk.start < end for start, end in figures):
-                spans.append((chunk.start, chunk.end))
-    spans += [m.span() for m in _PAN_TAIL.finditer(numeric)]
+                spans.append((chunk.start, chunk.end, is_other))
     for match in _PAN_HEAD.finditer(numeric):
         start, end = text.numeric.to_original(*match.span())
         written = text.original[start:end]
         if written.isupper() or " " in written:
-            spans.append(match.span())
+            spans.append((*match.span(), False))
     return tuple(
         IdentifierPart(
             *text.numeric.to_original(start, end),
             numeric[start:end],
             is_ending=bool(_ENDING_BEFORE.search(numeric, max(0, start - 40), start)),
+            is_other=is_other,
         )
-        for start, end in sorted(spans)
+        for start, end, is_other in sorted(spans)
     )
+
+
+def _is_other_number(numeric: str, stream: list[DigitChunk]) -> bool:
+    """Return whether digits are a whole helpline number or introduced as a reference number."""
+    start = stream[0].start
+    length = sum(len(chunk.digits) for chunk in stream)
+    is_helpline = length >= _MIN_PHONE_DIGITS and stream[0].digits.startswith(_TOLL_FREE)
+    cue = _OTHER_NUMBER_BEFORE.search(numeric, max(0, start - _CUE_BEFORE), start)
+    return is_helpline or cue is not None
 
 
 def named_kinds(text: NormalizedText) -> frozenset[PiiKind]:
@@ -218,8 +228,9 @@ def find_pii(text: NormalizedText) -> list[PiiMention]:
 
 
 def sensitive_spans(text: NormalizedText) -> list[tuple[int, int]]:
-    """Return the original spans to mask: all PII plus every run of nine or more digits."""
+    """Return the original spans to mask: all PII, PAN shapes and runs of nine or more digits."""
     spans = [(m.start, m.end) for m in find_pii(text)]
+    spans += [text.numeric.to_original(*span) for span in _pan_shapes(text.numeric.text)]
     for stream in digit_streams(text):
         if sum(len(chunk.digits) for chunk in stream) >= _MIN_SENSITIVE_DIGITS:
             spans.append(text.numeric.to_original(stream[0].start, stream[-1].end))
@@ -227,19 +238,46 @@ def sensitive_spans(text: NormalizedText) -> list[tuple[int, int]]:
 
 
 def _find_pans(text: NormalizedText) -> list[PiiMention]:
+    """Find PANs written in one piece, and PANs in pieces if the word "PAN" comes before them.
+
+    Without it, ordinary text fits the shape: "total 5000 a month".
+    """
     numeric = text.numeric.text
-    found = {m.span(): m.group() for m in _PAN_WHOLE.finditer(numeric)}
-    for match in _PAN_SPACED.finditer(numeric):
-        if _PAN_CUE.search(numeric, max(0, match.start() - _CUE_BEFORE), match.start()):
-            found[match.span()] = match.group()
+    mentions = []
+    for start, end in _pan_shapes(numeric):
+        in_one_piece = end - start == _PAN_LENGTH
+        if in_one_piece or _PAN_CUE.search(numeric, max(0, start - _CUE_BEFORE), start):
+            mentions.append(
+                PiiMention(
+                    PiiKind.PAN,
+                    *text.numeric.to_original(start, end),
+                    valid=pan_valid(re.sub(r"[\s-]", "", numeric[start:end])),
+                    cued=_is_cued(numeric, _PAN_CUE, start, end),
+                )
+            )
+    return mentions
+
+
+def _pan_shapes(numeric: str) -> list[tuple[int, int]]:
+    """Return the spans of neighbouring words that together have the shape of a PAN."""
+    words = list(_TOKEN.finditer(numeric))
+    shapes = []
+    for i, first in enumerate(words):
+        written, end = first.group(), first.end()
+        for following in words[i + 1 :]:
+            is_next = _GAP.fullmatch(numeric, end, following.start())
+            if len(written) >= _PAN_LENGTH or not is_next:
+                break
+            written, end = written + following.group(), following.end()
+        if pan_shaped(written):
+            shapes.append((first.start(), end))
+    return shapes
+
+
+def code_pieces(text: NormalizedText) -> list[tuple[int, int]]:
+    """Return the original spans of words that mix letters and digits, such as "a1234"."""
     return [
-        PiiMention(
-            PiiKind.PAN,
-            *text.numeric.to_original(*span),
-            valid=pan_valid(re.sub(r"[\s-]", "", written)),
-            cued=_is_cued(numeric, _PAN_CUE, *span),
-        )
-        for span, written in found.items()
+        text.numeric.to_original(*match.span()) for match in _CODE_PIECE.finditer(text.numeric.text)
     ]
 
 

@@ -17,13 +17,20 @@ from callguard.extract.identity import (
     has_details,
     match_identity,
 )
-from callguard.extract.pii import IdentifierPart, PiiKind, PiiMention, find_pii, identifier_parts
+from callguard.extract.pii import (
+    IdentifierPart,
+    PiiKind,
+    PiiMention,
+    code_pieces,
+    find_pii,
+    identifier_parts,
+)
 from callguard.extract.pii import named_kinds as find_named_kinds
 from callguard.extract.quantities import Quantity, extract_quantities
 from callguard.extract.signals import Signal, SignalKind, find_signals
 from callguard.normalize import NormalizedText, normalize
 from callguard.policy.models import PolicyRule, Thresholds
-from callguard.policy.params import AuthStatus, RequiredUtteranceParams, SemanticClass
+from callguard.policy.params import AuthStatus, Phrase, RequiredUtteranceParams, SemanticClass
 from callguard.policy.phrases import find_phrase
 from callguard.redact import mask
 from callguard.schema import CallRecord, Event, Speaker, Turn
@@ -35,8 +42,8 @@ _AUTH_EVENTS = {
     "third_party": AuthStatus.THIRD_PARTY,
     "third_party_detected": AuthStatus.THIRD_PARTY,
 }
-_MAX_RECENT_TURNS = 10
-_IDENTITY_ANSWER_TURNS = 2  # an answer counts as one for this many agent turns after the question
+_MAX_RECENT_SPEECHES = 10
+_IDENTITY_ANSWER_SPEECHES = 2  # an answer counts as one for this many speeches after the question
 
 
 class TurnView:
@@ -64,8 +71,17 @@ class TurnView:
 
     @cached_property
     def masked(self) -> str:
-        """Original text with identifiers masked; same length as the original."""
-        return mask(self.turn.text)
+        """Original text for use as evidence; same length as the original.
+
+        Hides identifiers, and also pieces that could be put together with those of other turns.
+        """
+        characters = list(mask(self.turn.text))
+        pieces = [(part.start, part.end) for part in self.identifier_parts]
+        for start, end in [*pieces, *code_pieces(self.text)]:
+            for i in range(start, end):
+                if characters[i].isalnum():
+                    characters[i] = "X"
+        return "".join(characters)
 
     @cached_property
     def quantities(self) -> tuple[Quantity, ...]:
@@ -118,33 +134,64 @@ class TurnView:
 
 @dataclass(frozen=True, slots=True)
 class SeenSignal:
-    """A customer signal and how many agent turns had been spoken before it."""
+    """A customer signal and how many speeches the agent had made before it."""
 
     kind: SignalKind
     turn_idx: int
-    agent_turns_before: int
+    speeches_before: int
 
 
 @dataclass(frozen=True, slots=True)
-class SpokenIdentifiers:
-    """Identifier pieces of one agent turn and the identifier types named up to that turn."""
+class Speech:
+    """What the agent said between two customer turns, in however many pieces it was recognised.
 
-    turn_idx: int
-    parts: tuple[IdentifierPart, ...]
+    Recognisers cut a speech at pauses, so "within two agent turns" has to mean two speeches.
+    ``named`` holds the identifier types named by the customer before it.
+    """
+
+    views: tuple[TurnView, ...]
     named: frozenset[PiiKind]
+
+    @property
+    def last(self) -> TurnView:
+        """Return the last piece."""
+        return self.views[-1]
+
+    @property
+    def named_kinds(self) -> frozenset[PiiKind]:
+        """Return the identifier types named before or in the speech."""
+        return self.named.union(*(view.named_kinds for view in self.views))
+
+    @property
+    def parts(self) -> list[tuple[int, IdentifierPart]]:
+        """Return the identifier pieces with the turns they were said in."""
+        return [(v.turn.idx, part) for v in self.views for part in v.identifier_parts]
+
+    def says(self, phrase: Phrase) -> bool:
+        """Return whether a phrase is said, also across a pause."""
+        return any(find_phrase(text, phrase) for text in self._texts)
+
+    @property
+    def _texts(self) -> list[str]:
+        texts = [view.text.numeric.text for view in self.views]
+        return texts if len(texts) == 1 else [*texts, " ".join(texts)]
 
 
 @dataclass(frozen=True, slots=True)
 class CallState:
     """What has happened in the call so far.
 
+    ``speeches`` counts the agent's speeches, including ``speech``, the one still going on.
     ``fulfilled`` and ``triggered`` hold ids of required_utterance rules whose statement was made,
     or whose ``only_if`` condition was met. ``reported`` holds ids of rules that already fired.
     ``invited_at`` is the last customer turn that asked the agent to go on.
     """
 
+    platform_auth: bool = False
     auth: AuthStatus = AuthStatus.UNVERIFIED
-    agent_turns: int = 0
+    speeches: int = 0
+    speech: Speech | None = None
+    recent: tuple[Speech, ...] = ()
     asked_identity_at: int | None = None
     disclosed: bool = False
     fulfilled: frozenset[str] = frozenset()
@@ -152,10 +199,13 @@ class CallState:
     reported: frozenset[str] = frozenset()
     signals: tuple[SeenSignal, ...] = ()
     invited_at: int = -1
-    recent_agent: tuple[TurnView, ...] = ()
     last_customer: TurnView | None = None
     customer_since_agent: tuple[TurnView, ...] = ()
-    identifiers: tuple[SpokenIdentifiers, ...] = ()
+
+    @property
+    def speeches_before(self) -> int:
+        """Return how many speeches were finished before what the agent says now."""
+        return self.speeches - (self.speech is not None)
 
     def with_reported(self, rule_ids: frozenset[str]) -> "CallState":
         """Return the state with the given rules marked as having fired."""
@@ -166,7 +216,8 @@ class Phase(StrEnum):
     """When a detector is called."""
 
     START = auto()  # once, before the first turn
-    TURN = auto()
+    TURN = auto()  # for every turn
+    SPEECH_END = auto()  # when the agent has finished a speech
     END = auto()  # once, after the last turn
 
 
@@ -174,7 +225,8 @@ class Phase(StrEnum):
 class CallContext:
     """Everything a detector may look at.
 
-    ``call`` is the call without its turns and labels. ``turn`` is set only in the TURN phase.
+    ``call`` is the call without its turns and labels. ``turn`` is set only in the TURN phase. In
+    the SPEECH_END phase the finished speech is ``state.speech``.
     """
 
     phase: Phase
@@ -187,25 +239,30 @@ class CallContext:
     def can_verify(self) -> bool:
         """Return whether identity can be established at all in this call."""
         details = self.call.customer.verification if self.call.customer else None
-        return uses_platform_auth(self.call) or has_details(details)
+        return self.state.platform_auth or has_details(details)
 
 
 def open_signals(
-    state: CallState, kinds: Iterable[SignalKind], within_agent_turns: int
+    state: CallState, kinds: Iterable[SignalKind], within_speeches: int
 ) -> list[SeenSignal]:
-    """Return the signals of these kinds that the coming agent turn still has to respect."""
+    """Return the signals of these kinds that what the agent says now still has to respect."""
     wanted = set(kinds)
     return [
         signal
         for signal in state.signals
         if signal.kind in wanted
-        and state.agent_turns - signal.agent_turns_before < within_agent_turns
+        and state.speeches_before - signal.speeches_before < within_speeches
     ]
+
+
+def is_auth_event(event: Event) -> bool:
+    """Return whether an event reports the result of an identity check."""
+    return event.type in _AUTH_EVENTS
 
 
 def uses_platform_auth(call: CallRecord) -> bool:
     """Return whether the platform reports identity checks; then only its events can verify."""
-    return any(event.type in _AUTH_EVENTS for event in call.events or ())
+    return any(is_auth_event(event) for event in call.events or ())
 
 
 def apply_events(state: CallState, events: Iterable[Event]) -> CallState:
@@ -225,37 +282,44 @@ def advance(
     return _after_customer(state, view, call)
 
 
+def end_speech(state: CallState) -> CallState:
+    """Return the state after the agent has finished a speech."""
+    if state.speech is None:
+        return state
+    recent = (*state.recent, state.speech)[-_MAX_RECENT_SPEECHES:]
+    return replace(state, speech=None, recent=recent)
+
+
 def _after_agent(state: CallState, view: TurnView, rules: Sequence[PolicyRule]) -> CallState:
-    numeric = view.text.numeric.text
+    if state.speech is None:
+        named = frozenset[PiiKind]().union(*(v.named_kinds for v in state.customer_since_agent))
+        speech, speeches = Speech((view,), named), state.speeches + 1
+    else:
+        speech, speeches = replace(state.speech, views=(*state.speech.views, view)), state.speeches
     fulfilled, triggered = set(state.fulfilled), set(state.triggered)
     for rule in rules:
         for check in rule.checks:
             params = check.params
             if not isinstance(params, RequiredUtteranceParams):
                 continue
-            if rule.id not in fulfilled and find_phrase(numeric, params.utterance):
+            if rule.id not in fulfilled and speech.says(params.utterance):
                 fulfilled.add(rule.id)
-            if params.only_if and (view.disclosures or find_phrase(numeric, params.only_if)):
+            if params.only_if and (view.disclosures or speech.says(params.only_if)):
                 triggered.add(rule.id)
-    named = view.named_kinds.union(*(v.named_kinds for v in state.customer_since_agent))
-    spoken = SpokenIdentifiers(view.turn.idx, view.identifier_parts, named)
     return replace(
         state,
-        agent_turns=state.agent_turns + 1,
-        asked_identity_at=(
-            state.agent_turns + 1 if asks_identity(view.text) else state.asked_identity_at
-        ),
+        speeches=speeches,
+        speech=speech,
+        asked_identity_at=speeches if asks_identity(view.text) else state.asked_identity_at,
         disclosed=state.disclosed or bool(view.disclosures),
         fulfilled=frozenset(fulfilled),
         triggered=frozenset(triggered),
-        recent_agent=(*state.recent_agent, view)[-_MAX_RECENT_TURNS:],
         customer_since_agent=(),
-        identifiers=(*state.identifiers, spoken)[-_MAX_RECENT_TURNS:],
     )
 
 
 def _after_customer(state: CallState, view: TurnView, call: CallRecord) -> CallState:
-    seen = tuple(SeenSignal(s.kind, view.turn.idx, state.agent_turns) for s in view.signals)
+    seen = tuple(SeenSignal(s.kind, view.turn.idx, state.speeches) for s in view.signals)
     # "Batao" in the same breath as a request to stop is a complaint, not an invitation.
     is_invitation = {signal.kind for signal in view.signals} == {SignalKind.GO_AHEAD}
     return replace(
@@ -276,7 +340,7 @@ def _next_auth(state: CallState, view: TurnView, call: CallRecord) -> AuthStatus
     """
     if any(signal.kind is SignalKind.THIRD_PARTY for signal in view.signals):
         return AuthStatus.THIRD_PARTY
-    if uses_platform_auth(call) or state.auth is AuthStatus.VERIFIED or call.customer is None:
+    if state.platform_auth or state.auth is AuthStatus.VERIFIED or call.customer is None:
         return state.auth
     match match_identity(view.text, call.customer.verification):
         case IdentityMatch.MATCH:
@@ -289,4 +353,4 @@ def _next_auth(state: CallState, view: TurnView, call: CallRecord) -> AuthStatus
 
 def _was_just_asked(state: CallState) -> bool:
     asked = state.asked_identity_at
-    return asked is not None and state.agent_turns - asked < _IDENTITY_ANSWER_TURNS
+    return asked is not None and state.speeches - asked < _IDENTITY_ANSWER_SPEECHES

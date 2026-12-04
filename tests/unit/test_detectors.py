@@ -148,7 +148,13 @@ NOTICE = (
         (["A: your EMI is 12499, this call is recorded"], [("RULE-1", 0)]),
         (["A: this call is recorded, your EMI is 12499"], []),
         (["A: hello"], []),  # the call ended before the deadline
-        (["C: this call is recorded", "A: hello", "A: hello?"], [("RULE-1", 2)]),
+        (["C: this call is recorded", "A: hello", "C: haan", "A: hello?"], [("RULE-1", 3)]),
+        # Recognised in pieces, it is still one turn.
+        (["A: hello", "A: this is FinCorp", "A: this call is recorded"], []),
+        (
+            ["A: hello", "C: hi", "A: how", "A: are you", "C: ok", "A: recorded call"],
+            [("RULE-1", 3)],
+        ),
         ([], []),
     ],
 )
@@ -377,7 +383,12 @@ def expose(*turns: str) -> list[Finding]:
         (["A: aadhaar 1234 5678", "C: haan", "A: 9012"], [("RULE-1", 2)]),
         (["C: mera aadhaar kya hai", "A: 1234 5678 9012"], [("RULE-1", 1)]),
         (["A: PAN ABCPE", "C: ji", "A: 1234F"], [("RULE-1", 2)]),
-        (["A: 2341 2341", "A: a", "A: b", "A: c", "A: 2346"], []),  # too long ago
+        (  # too long ago
+            ["A: 2341 2341", "C: x", "A: a", "C: x", "A: b", "C: x", "A: c", "C: x", "A: 2346"],
+            [],
+        ),
+        (["A: 2341 2341", "A: a", "A: b", "A: c", "A: 2346"], [("RULE-1", 4)]),  # one long turn
+        (["A: my pan is ABCP E123 4F"], [("RULE-1", 0)]),
         (["A: aadhaar XXXX XXXX 2346", "A: card ending 4821", "A: 1800 266 4332"], []),
         (["A: EMI 2341", "A: fee 2341", "A: total 2346"], []),
     ],
@@ -393,6 +404,13 @@ def test_bare_pan_shape_is_only_high() -> None:
 
     (found,) = expose("A: pan ABCDE1234F")
     assert found.severity is Severity.CRITICAL
+
+
+def test_evidence_hides_pieces_that_detection_ignores() -> None:
+    """A helpline number is no violation, but four digits of it may be part of something else."""
+    (found,) = audit(policy("semantic_class", "{label: ABUSIVE}"), "A: 1800 A100 4821, idiot")
+
+    assert found.evidence == "XXXX XXXX XXXX, idiot"
 
 
 def test_evidence_never_contains_the_identifier() -> None:

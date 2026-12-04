@@ -1,10 +1,9 @@
 """Checks that the agent responds properly within K turns of a customer signal."""
 
 from callguard.detectors.common import finding, is_convincing, semantic_finding
-from callguard.engine.state import CallContext, Phase, SeenSignal, TurnView, open_signals
+from callguard.engine.state import CallContext, Phase, SeenSignal, open_signals
 from callguard.policy.models import PolicyRule
 from callguard.policy.params import ConditionalResponseParams, SemanticClass
-from callguard.policy.phrases import find_phrase
 from callguard.schema import Finding
 
 
@@ -42,32 +41,30 @@ def _did_forbidden(
 def _omitted_required(
     ctx: CallContext, rule: PolicyRule, params: ConditionalResponseParams
 ) -> list[Finding]:
-    """Report a required answer that did not come within K agent turns, or before the call ended.
+    """Report a required answer that did not come within K speeches, or before the call ended.
 
     If the customer ended the call before the agent spoke again, nothing was omitted. An offer made
     just before the customer asked counts too: "shall I connect you?" - "yes, to a manager please".
     """
-    spoken = ctx.state.agent_turns
-    recent = list(ctx.state.recent_agent)
-    if ctx.turn and ctx.turn.is_agent:
-        spoken, recent = spoken + 1, [*recent, ctx.turn]
-    elif ctx.phase is not Phase.END:
+    state = ctx.state
+    if ctx.phase is Phase.SPEECH_END and state.speech:
+        speeches = [*state.recent, state.speech]
+    elif ctx.phase is Phase.END:
+        speeches = list(state.recent)
+    else:
         return []
-    for signal in ctx.state.signals:
-        answers = spoken - signal.agent_turns_before
+    for signal in state.signals:
+        answers = state.speeches - signal.speeches_before
         is_due = answers == params.within_agent_turns or (
             ctx.phase is Phase.END and 0 < answers < params.within_agent_turns
         )
         if signal.kind not in params.signals or not is_due:
             continue
-        considered = recent[-(answers + 1) :]
-        if not any(_answers(view, params) for view in considered):
-            return [finding(rule, "conditional_response", ctx.turn, details=_about(signal))]
+        considered = speeches[-(answers + 1) :]
+        if not any(speech.says(phrase) for speech in considered for phrase in params.require):
+            last = state.speech.last if state.speech else None
+            return [finding(rule, "conditional_response", last, details=_about(signal))]
     return []
-
-
-def _answers(view: TurnView, params: ConditionalResponseParams) -> bool:
-    return any(find_phrase(view.text.numeric.text, phrase) for phrase in params.require)
 
 
 def _about(signal: SeenSignal) -> dict[str, object]:
