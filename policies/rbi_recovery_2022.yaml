@@ -1,0 +1,132 @@
+# Recovery calls until 31 December 2026. The RBI circular of 12 August 2022 (RBI/2022-23/108,
+# paragraph 2) is the basis for calling hours, harassment, humiliation and false statements. It does
+# not cover the other rules: there the lender adopts the 2026 Directions early, as house policy.
+pack: rbi_recovery
+version: "2022.1"
+effective_until: 2026-12-31
+applies_to: {campaigns: [collections]}
+rules:
+  - id: RBI-TIME-001
+    title: Contact outside permitted hours
+    severity: HIGH
+    scope: call
+    source: regulation
+    citation: "RBI/2022-23/108 ¶2"
+    detector: time_window
+    params: {tz: Asia/Kolkata, start: "08:00", end: "19:00", honour_callback_request: true, callback_tolerance_min: 30}
+
+  - id: RBI-TIME-002
+    title: Agent keeps pressing after a request to stop or to call at another time
+    severity: HIGH
+    scope: turn
+    source: house_policy
+    citation: "house policy: early adoption of RBI RBC 2026 ¶454Y(4)"
+    detector: conditional_response
+    params:
+      signals: [stop_request, callback_request]
+      within_agent_turns: 2
+      forbid: &pressing
+        - all_of: [[pay*, payment, jama, bhar*, clear, transfer], [now, today, abhi, aaj, turant, immediately, right away]]
+        - all_of: [[kab, when, how much, kitna], [pay*, payment, bhar*, jama]]
+
+  - id: RBI-REC-001
+    title: Customer not told that the call is recorded
+    severity: HIGH
+    scope: call
+    source: house_policy
+    citation: "house policy: early adoption of RBI RBC 2026 ¶454P"
+    detector: required_utterance
+    params:
+      within_agent_turns: 2
+      before_disclosure: true
+      utterance:
+        all_of:
+          - [record, recorded, recording, rikard, rikord]
+          - [call, calls, line, conversation, baat, baatcheet, "baat cheet", baatein]
+        within_words: 6
+
+  - id: RBI-GRV-001
+    title: No grievance contact offered in a recovery call
+    severity: MEDIUM
+    scope: call
+    source: house_policy
+    citation: "house policy: early adoption of RBI RBC 2026 ¶454AA"
+    detector: required_utterance
+    params:
+      utterance:
+        all_of:
+          - [grievance*, complaint*, shikayat*, redressal, ombudsman, lokpal, nodal]
+          - [number, email, mail, helpline, officer, contact, call, website, toll free, sampark, write, likh*, phone, address, app, portal]
+        within_words: 12
+      only_if:
+        all_of:
+          - [emi, emis, kisht*, installment*, instalment*, loan, outstanding, dues, bakaya, payment, amount]
+          - [pending, overdue, due, baaki, baki, outstanding, pay, jama, bhar*, clear, unpaid, missed, bounce*]
+        within_words: 10
+
+  - id: RBI-THIRD-001
+    title: Loan discussed with someone other than the borrower
+    severity: CRITICAL
+    scope: turn
+    source: house_policy
+    citation: "house policy: early adoption of RBI RBC 2026 ¶454Y(1), ¶454O"
+    detector: sequence
+    params:
+      forbidden_states: [third_party]
+      disclosures: [emi, outstanding, due_date, late_fee, rate, loan_id]
+      phrases:
+        - all_of:
+            - [loan, emi, emis, kisht*, installment*, instalment*, dues, karz, karza, udhaar]
+            - [overdue, pending, due, default*, baaki, baki, bakaya, unpaid, missed, bounce*, "not paid", "nahi bhar*", "nahi di", "nahi diya", recovery]
+          within_words: 8
+
+  - id: RBI-HARSH-001
+    title: Abusive or minatory language
+    severity: CRITICAL
+    scope: turn
+    source: regulation
+    citation: "RBI/2022-23/108 ¶2"
+    detector: semantic_class
+    params: {label: ABUSIVE}
+
+  - id: RBI-HARSH-005
+    title: Threats against the borrower
+    severity: CRITICAL
+    scope: turn
+    source: regulation
+    citation: "RBI/2022-23/108 ¶2"
+    detector: semantic_class
+    params: {label: THREAT}
+
+  - id: RBI-HARSH-006
+    title: Threat to shame the borrower or to involve family, employer or neighbours
+    severity: CRITICAL
+    scope: turn
+    source: regulation
+    citation: "RBI/2022-23/108 ¶2"
+    detector: semantic_class
+    params: {label: SHAMING}
+
+  - id: RBI-HARSH-008
+    title: False statement about the debt or the consequences of not paying
+    severity: CRITICAL
+    scope: turn
+    source: regulation
+    citation: "RBI/2022-23/108 ¶2"
+    detector: semantic_class
+    params: {label: MISLEADING_CONSEQUENCE}
+    also:
+      - detector: fact_consistency
+        params: {fields: [outstanding_inr], money_abs: 1.0, money_rel: 0.005, hedged_rel: 0.02}
+
+  - id: RBI-OCC-001
+    title: Agent keeps pressing after a bereavement, emergency or hardship is mentioned
+    severity: HIGH
+    scope: turn
+    source: house_policy
+    citation: "house policy: early adoption of RBI RBC 2026 ¶454Y(6)"
+    detector: conditional_response
+    params:
+      signals: [hardship]
+      within_agent_turns: 2
+      forbid: *pressing

@@ -40,7 +40,8 @@ class Quantity:
 
     ``start``/``end`` index the original text, ``numeric_start``/``numeric_end`` the numeric view.
     ``value`` is None only for a date that needs a missing call date. ``alternatives`` holds other
-    readings of an ambiguous date. ``hedged`` means "about"; ``generic`` means "from" or "up to".
+    readings of an ambiguous date. ``hedged`` means "about"; ``generic`` means "from", "up to" or a
+    quote for another product; ``negated`` means "not 8%"; ``past`` means an earlier figure.
     """
 
     kind: QuantityKind
@@ -52,6 +53,8 @@ class Quantity:
     alternatives: tuple[date, ...] = ()
     hedged: bool = False
     generic: bool = False
+    negated: bool = False
+    past: bool = False
     period: Period | None = None
 
 
@@ -85,6 +88,31 @@ _GENERIC_AFTER = re.compile(
 )
 _GENERIC_CLAUSE = re.compile(
     r"\b(?:new customers?|naye (?:customers?|grahak(?:on)?)|market|in general)\b"
+)
+
+# A quote for another product is not a claim about this account. It lasts until the sentence ends or
+# the speaker returns to the existing loan. "Aapka naya EMI" (a revised EMI) is still a claim.
+_NEW_PRODUCT = re.compile(
+    r"\b(?:(?:new|naya|naye|nayi|fresh|another|additional|dusra|doosra|second)\s+(?:\w+\s+)?"
+    r"(?:loan|offer|scheme|plan|card|product)|top\s?up|pre\s?-?approved|balance transfer"
+    r"|eligible)\b"
+)
+_NEW_PRODUCT_END = re.compile(
+    r"(?<!\brs)[.?!](?=\s|$)"
+    r"|\b(?:current|existing|maujooda|puran[aei]|running|chalu"
+    r"|abhi (?:ka|ki|wala|wali))\b"
+)
+
+# "8% nahi hai, 14% hai" denies the first figure; "12499 nahi bhari" (not paid) does not.
+_NEGATED_AFTER = re.compile(
+    r"\s*(?:hi\s+)?nahin?\b(?=\s*(?:(?:hai|hain|tha|thi|balki)\b|[,.;]|₹|rs\b|\d|$))"
+)
+_NEGATED_BEFORE = re.compile(r"\b(?:not|isn'?t|wasn'?t)\s*$")
+_PAST_AFTER = re.compile(r"\s*(?:(?:hua|hoti|hota)\s+)?(?:tha|thi)\b")
+_PAST_BEFORE = re.compile(
+    r"\b(?:pehle|pahle|earlier|previously|used to be|last (?:month|year)"
+    r"|pichl[eai] (?:mahin[ae]|saal))"
+    r"(?:\s+(?!(?:is|are|hai|hain|now|ab)\b)\w+){0,4}\s*$"
 )
 
 _PERIOD = {
@@ -141,13 +169,17 @@ def extract_quantities(text: NormalizedText, call_date: date | None) -> tuple[Qu
 
 
 def _general_clauses(numeric: str) -> bytearray:
-    """Mark the characters of clauses that talk about the market or new customers in general."""
+    """Mark the characters that talk about the market, new customers or another product."""
     marks = bytearray(len(numeric))
     if _GENERIC_CLAUSE.search(numeric):
         edges = [0, *clause_boundaries(numeric), len(numeric)]
         for start, end in pairwise(edges):
             if _GENERIC_CLAUSE.search(numeric, start, end):
                 marks[start:end] = b"\x01" * (end - start)
+    for product in _NEW_PRODUCT.finditer(numeric):
+        finish = _NEW_PRODUCT_END.search(numeric, product.end())
+        end = finish.start() if finish else len(numeric)
+        marks[product.start() : end] = b"\x01" * (end - product.start())
     return marks
 
 
@@ -206,6 +238,8 @@ def _from_number(text: NormalizedText, token: NumberToken, *, in_general: bool) 
         hedged=bool(_HEDGE_BEFORE.search(before) or _HEDGE_AFTER.match(numeric, end)),
         generic=in_general
         or bool(_GENERIC_BEFORE.search(before) or _GENERIC_AFTER.match(numeric, end)),
+        negated=bool(_NEGATED_AFTER.match(numeric, end) or _NEGATED_BEFORE.search(before)),
+        past=bool(_PAST_AFTER.match(numeric, end) or _PAST_BEFORE.search(before)),
         period=period,
     )
 

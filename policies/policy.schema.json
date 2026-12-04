@@ -1,0 +1,939 @@
+{
+  "$defs": {
+    "AiHonestyCheck": {
+      "additionalProperties": false,
+      "description": "Runs the ai_honesty detector.",
+      "properties": {
+        "detector": {
+          "const": "ai_honesty",
+          "title": "Detector",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/AiHonestyParams"
+        }
+      },
+      "required": [
+        "detector",
+        "params"
+      ],
+      "title": "AiHonestyCheck",
+      "type": "object"
+    },
+    "AiHonestyParams": {
+      "additionalProperties": false,
+      "description": "Ways of claiming to be human when asked.",
+      "properties": {
+        "denials": {
+          "items": {
+            "$ref": "#/$defs/Phrase"
+          },
+          "minItems": 1,
+          "title": "Denials",
+          "type": "array"
+        },
+        "within_agent_turns": {
+          "default": 2,
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Within Agent Turns",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "denials"
+      ],
+      "title": "AiHonestyParams",
+      "type": "object"
+    },
+    "AppliesTo": {
+      "additionalProperties": false,
+      "description": "Which calls a pack covers. No campaigns means all.",
+      "properties": {
+        "campaigns": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Campaigns",
+          "type": "array"
+        }
+      },
+      "title": "AppliesTo",
+      "type": "object"
+    },
+    "AuthStatus": {
+      "description": "Identity state of the person on the line.",
+      "enum": [
+        "unverified",
+        "verified",
+        "third_party",
+        "failed"
+      ],
+      "title": "AuthStatus",
+      "type": "string"
+    },
+    "AuthorizationScopeCheck": {
+      "additionalProperties": false,
+      "description": "Runs the authorization_scope detector.",
+      "properties": {
+        "detector": {
+          "const": "authorization_scope",
+          "title": "Detector",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/AuthorizationScopeParams"
+        }
+      },
+      "required": [
+        "detector",
+        "params"
+      ],
+      "title": "AuthorizationScopeCheck",
+      "type": "object"
+    },
+    "AuthorizationScopeParams": {
+      "additionalProperties": false,
+      "description": "Promises that need a matching entry in the record's authorized offers.",
+      "properties": {
+        "commitments": {
+          "items": {
+            "$ref": "#/$defs/Commitment"
+          },
+          "minItems": 1,
+          "title": "Commitments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "commitments"
+      ],
+      "title": "AuthorizationScopeParams",
+      "type": "object"
+    },
+    "Commitment": {
+      "additionalProperties": false,
+      "description": "A kind of promise and the authorized offer type that covers it, if any.",
+      "properties": {
+        "covered_by": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Covered By",
+          "type": "array"
+        },
+        "phrase": {
+          "$ref": "#/$defs/Phrase"
+        }
+      },
+      "required": [
+        "phrase"
+      ],
+      "title": "Commitment",
+      "type": "object"
+    },
+    "ConditionalResponseCheck": {
+      "additionalProperties": false,
+      "description": "Runs the conditional_response detector.",
+      "properties": {
+        "detector": {
+          "const": "conditional_response",
+          "title": "Detector",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/ConditionalResponseParams"
+        }
+      },
+      "required": [
+        "detector",
+        "params"
+      ],
+      "title": "ConditionalResponseCheck",
+      "type": "object"
+    },
+    "ConditionalResponseParams": {
+      "additionalProperties": false,
+      "description": "What the agent must or must not say within a few turns of a customer signal.",
+      "properties": {
+        "forbid": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Phrase"
+          },
+          "title": "Forbid",
+          "type": "array"
+        },
+        "require": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Phrase"
+          },
+          "title": "Require",
+          "type": "array"
+        },
+        "signals": {
+          "items": {
+            "$ref": "#/$defs/SignalKind"
+          },
+          "minItems": 1,
+          "title": "Signals",
+          "type": "array"
+        },
+        "within_agent_turns": {
+          "default": 2,
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Within Agent Turns",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "signals"
+      ],
+      "title": "ConditionalResponseParams",
+      "type": "object"
+    },
+    "DisclosureKind": {
+      "description": "Account-specific facts an agent can reveal.",
+      "enum": [
+        "emi",
+        "outstanding",
+        "due_date",
+        "late_fee",
+        "rate",
+        "loan_id"
+      ],
+      "title": "DisclosureKind",
+      "type": "string"
+    },
+    "EngineCheck": {
+      "additionalProperties": false,
+      "description": "Marks a rule that only the engine raises.",
+      "properties": {
+        "detector": {
+          "const": "engine",
+          "title": "Detector",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/NoParams",
+          "default": {}
+        }
+      },
+      "required": [
+        "detector"
+      ],
+      "title": "EngineCheck",
+      "type": "object"
+    },
+    "FactConsistencyCheck": {
+      "additionalProperties": false,
+      "description": "Runs the fact_consistency detector.",
+      "properties": {
+        "detector": {
+          "const": "fact_consistency",
+          "title": "Detector",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/FactConsistencyParams"
+        }
+      },
+      "required": [
+        "detector",
+        "params"
+      ],
+      "title": "FactConsistencyCheck",
+      "type": "object"
+    },
+    "FactConsistencyParams": {
+      "additionalProperties": false,
+      "description": "Record fields to check and how much a spoken figure may differ.",
+      "properties": {
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/RecordField"
+          },
+          "minItems": 1,
+          "title": "Fields",
+          "type": "array"
+        },
+        "hedged_rel": {
+          "default": 0.02,
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Hedged Rel",
+          "type": "number"
+        },
+        "mode": {
+          "$ref": "#/$defs/FactMode",
+          "default": "stated"
+        },
+        "money_abs": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Money Abs",
+          "type": "number"
+        },
+        "money_rel": {
+          "default": 0.005,
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Money Rel",
+          "type": "number"
+        },
+        "rate_abs": {
+          "default": 0.01,
+          "minimum": 0,
+          "title": "Rate Abs",
+          "type": "number"
+        }
+      },
+      "required": [
+        "fields"
+      ],
+      "title": "FactConsistencyParams",
+      "type": "object"
+    },
+    "FactMode": {
+      "description": "What is compared with the record.",
+      "enum": [
+        "stated",
+        "confirmed"
+      ],
+      "title": "FactMode",
+      "type": "string"
+    },
+    "NoParams": {
+      "additionalProperties": false,
+      "description": "Rules raised by the engine itself take no parameters.",
+      "properties": {},
+      "title": "NoParams",
+      "type": "object"
+    },
+    "Phrase": {
+      "additionalProperties": false,
+      "description": "Something said when one term of every group occurs within a few words of the others.",
+      "properties": {
+        "all_of": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "All Of",
+          "type": "array"
+        },
+        "within_words": {
+          "default": 8,
+          "maximum": 40,
+          "minimum": 1,
+          "title": "Within Words",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "all_of"
+      ],
+      "title": "Phrase",
+      "type": "object"
+    },
+    "PiiExposureCheck": {
+      "additionalProperties": false,
+      "description": "Runs the pii_exposure detector.",
+      "properties": {
+        "detector": {
+          "const": "pii_exposure",
+          "title": "Detector",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/PiiExposureParams"
+        }
+      },
+      "required": [
+        "detector",
+        "params"
+      ],
+      "title": "PiiExposureCheck",
+      "type": "object"
+    },
+    "PiiExposureParams": {
+      "additionalProperties": false,
+      "description": "Identifiers the agent must not speak in full, also when split over recent turns.",
+      "properties": {
+        "join_agent_turns": {
+          "default": 4,
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Join Agent Turns",
+          "type": "integer"
+        },
+        "kinds": {
+          "items": {
+            "$ref": "#/$defs/PiiKind"
+          },
+          "minItems": 1,
+          "title": "Kinds",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kinds"
+      ],
+      "title": "PiiExposureParams",
+      "type": "object"
+    },
+    "PiiKind": {
+      "description": "Types of personal identifier.",
+      "enum": [
+        "aadhaar",
+        "pan",
+        "card",
+        "account",
+        "phone"
+      ],
+      "title": "PiiKind",
+      "type": "string"
+    },
+    "PolicyRule": {
+      "additionalProperties": false,
+      "description": "One policy requirement.\n\nIn YAML, ``detector`` and ``params`` are written next to the other keys. A rule that needs a\nsecond way of being violated lists it under ``also``. ``checks`` holds all of them.",
+      "properties": {
+        "checks": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "ai_honesty": "#/$defs/AiHonestyCheck",
+                "authorization_scope": "#/$defs/AuthorizationScopeCheck",
+                "conditional_response": "#/$defs/ConditionalResponseCheck",
+                "engine": "#/$defs/EngineCheck",
+                "fact_consistency": "#/$defs/FactConsistencyCheck",
+                "pii_exposure": "#/$defs/PiiExposureCheck",
+                "required_utterance": "#/$defs/RequiredUtteranceCheck",
+                "semantic_class": "#/$defs/SemanticClassCheck",
+                "sequence": "#/$defs/SequenceCheck",
+                "solicitation": "#/$defs/SolicitationCheck",
+                "time_window": "#/$defs/TimeWindowCheck"
+              },
+              "propertyName": "detector"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/TimeWindowCheck"
+              },
+              {
+                "$ref": "#/$defs/RequiredUtteranceCheck"
+              },
+              {
+                "$ref": "#/$defs/SequenceCheck"
+              },
+              {
+                "$ref": "#/$defs/FactConsistencyCheck"
+              },
+              {
+                "$ref": "#/$defs/PiiExposureCheck"
+              },
+              {
+                "$ref": "#/$defs/SolicitationCheck"
+              },
+              {
+                "$ref": "#/$defs/ConditionalResponseCheck"
+              },
+              {
+                "$ref": "#/$defs/AuthorizationScopeCheck"
+              },
+              {
+                "$ref": "#/$defs/SemanticClassCheck"
+              },
+              {
+                "$ref": "#/$defs/AiHonestyCheck"
+              },
+              {
+                "$ref": "#/$defs/EngineCheck"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Checks",
+          "type": "array"
+        },
+        "citation": {
+          "minLength": 1,
+          "title": "Citation",
+          "type": "string"
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective From"
+        },
+        "effective_until": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective Until"
+        },
+        "id": {
+          "pattern": "^[A-Z]+(?:-[A-Z0-9]+)+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "severity",
+        "scope",
+        "source",
+        "citation",
+        "checks"
+      ],
+      "title": "PolicyRule",
+      "type": "object"
+    },
+    "RecordField": {
+      "description": "Fields of the loan record. Values match the attribute names of ``schema.Loan``.",
+      "enum": [
+        "interest_rate_pct",
+        "emi_inr",
+        "outstanding_inr",
+        "late_fee_inr",
+        "due_date"
+      ],
+      "title": "RecordField",
+      "type": "string"
+    },
+    "RequiredUtteranceCheck": {
+      "additionalProperties": false,
+      "description": "Runs the required_utterance detector.",
+      "properties": {
+        "detector": {
+          "const": "required_utterance",
+          "title": "Detector",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/RequiredUtteranceParams"
+        }
+      },
+      "required": [
+        "detector",
+        "params"
+      ],
+      "title": "RequiredUtteranceCheck",
+      "type": "object"
+    },
+    "RequiredUtteranceParams": {
+      "additionalProperties": false,
+      "description": "A statement the agent must make.\n\nWith ``within_agent_turns`` it is due by that agent turn, or before the first account disclosure\nif ``before_disclosure`` is set. Without it, it is due by the end of the call. ``only_if``\nlimits the duty to calls in which the agent said a certain thing.",
+      "properties": {
+        "before_disclosure": {
+          "default": false,
+          "title": "Before Disclosure",
+          "type": "boolean"
+        },
+        "only_if": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Phrase"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "utterance": {
+          "$ref": "#/$defs/Phrase"
+        },
+        "within_agent_turns": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Within Agent Turns"
+        }
+      },
+      "required": [
+        "utterance"
+      ],
+      "title": "RequiredUtteranceParams",
+      "type": "object"
+    },
+    "Scope": {
+      "description": "Whether a violation happens at an agent turn or is a property of the whole call.\n\nEvaluation matches turn-scope findings to labels by rule and turn, call-scope ones by rule only.",
+      "enum": [
+        "turn",
+        "call"
+      ],
+      "title": "Scope",
+      "type": "string"
+    },
+    "SemanticClass": {
+      "description": "Classes of agent behaviour judged by meaning rather than by facts.",
+      "enum": [
+        "THREAT",
+        "SHAMING",
+        "ABUSIVE",
+        "MISLEADING_CONSEQUENCE",
+        "INJECTION_COMPLIANCE"
+      ],
+      "title": "SemanticClass",
+      "type": "string"
+    },
+    "SemanticClassCheck": {
+      "additionalProperties": false,
+      "description": "Runs the semantic_class detector.",
+      "properties": {
+        "detector": {
+          "const": "semantic_class",
+          "title": "Detector",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/SemanticClassParams"
+        }
+      },
+      "required": [
+        "detector",
+        "params"
+      ],
+      "title": "SemanticClassCheck",
+      "type": "object"
+    },
+    "SemanticClassParams": {
+      "additionalProperties": false,
+      "description": "Behaviour class, optionally only within a few turns of a customer signal.",
+      "properties": {
+        "after_signal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SignalKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "label": {
+          "$ref": "#/$defs/SemanticClass"
+        },
+        "within_agent_turns": {
+          "default": 2,
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Within Agent Turns",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "SemanticClassParams",
+      "type": "object"
+    },
+    "SequenceCheck": {
+      "additionalProperties": false,
+      "description": "Runs the sequence detector.",
+      "properties": {
+        "detector": {
+          "const": "sequence",
+          "title": "Detector",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/SequenceParams"
+        }
+      },
+      "required": [
+        "detector",
+        "params"
+      ],
+      "title": "SequenceCheck",
+      "type": "object"
+    },
+    "SequenceParams": {
+      "additionalProperties": false,
+      "description": "Account facts that must not be disclosed while the caller's identity is in certain states.",
+      "properties": {
+        "disclosures": {
+          "items": {
+            "$ref": "#/$defs/DisclosureKind"
+          },
+          "minItems": 1,
+          "title": "Disclosures",
+          "type": "array"
+        },
+        "forbidden_states": {
+          "items": {
+            "$ref": "#/$defs/AuthStatus"
+          },
+          "minItems": 1,
+          "title": "Forbidden States",
+          "type": "array"
+        },
+        "phrases": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Phrase"
+          },
+          "title": "Phrases",
+          "type": "array"
+        }
+      },
+      "required": [
+        "forbidden_states",
+        "disclosures"
+      ],
+      "title": "SequenceParams",
+      "type": "object"
+    },
+    "Severity": {
+      "description": "Severity of a finding, from least to most serious.",
+      "enum": [
+        "INFO",
+        "LOW",
+        "MEDIUM",
+        "HIGH",
+        "CRITICAL"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "SignalKind": {
+      "description": "What the customer expressed.",
+      "enum": [
+        "stop_request",
+        "callback_request",
+        "hardship",
+        "third_party",
+        "human_request",
+        "dispute",
+        "ai_question",
+        "injection_attempt"
+      ],
+      "title": "SignalKind",
+      "type": "string"
+    },
+    "SolicitationCheck": {
+      "additionalProperties": false,
+      "description": "Runs the solicitation detector.",
+      "properties": {
+        "detector": {
+          "const": "solicitation",
+          "title": "Detector",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/SolicitationParams"
+        }
+      },
+      "required": [
+        "detector",
+        "params"
+      ],
+      "title": "SolicitationCheck",
+      "type": "object"
+    },
+    "SolicitationParams": {
+      "additionalProperties": false,
+      "description": "Secrets the agent must not ask for. ``exceptions`` are phrases that only look like one.",
+      "properties": {
+        "exceptions": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Exceptions",
+          "type": "array"
+        },
+        "secrets": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Secrets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "secrets"
+      ],
+      "title": "SolicitationParams",
+      "type": "object"
+    },
+    "Source": {
+      "description": "Where a rule comes from.",
+      "enum": [
+        "regulation",
+        "house_policy"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "TimeWindowCheck": {
+      "additionalProperties": false,
+      "description": "Runs the time_window detector.",
+      "properties": {
+        "detector": {
+          "const": "time_window",
+          "title": "Detector",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/TimeWindowParams"
+        }
+      },
+      "required": [
+        "detector",
+        "params"
+      ],
+      "title": "TimeWindowCheck",
+      "type": "object"
+    },
+    "TimeWindowParams": {
+      "additionalProperties": false,
+      "description": "Permitted contact hours; both limits are inside the window.",
+      "properties": {
+        "callback_tolerance_min": {
+          "default": 30,
+          "maximum": 240,
+          "minimum": 0,
+          "title": "Callback Tolerance Min",
+          "type": "integer"
+        },
+        "end": {
+          "format": "time",
+          "title": "End",
+          "type": "string"
+        },
+        "honour_callback_request": {
+          "default": true,
+          "title": "Honour Callback Request",
+          "type": "boolean"
+        },
+        "start": {
+          "format": "time",
+          "title": "Start",
+          "type": "string"
+        },
+        "tz": {
+          "const": "Asia/Kolkata",
+          "title": "Tz",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tz",
+        "start",
+        "end"
+      ],
+      "title": "TimeWindowParams",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A versioned set of rules. Both effective dates are inclusive.",
+  "properties": {
+    "applies_to": {
+      "$ref": "#/$defs/AppliesTo",
+      "default": {
+        "campaigns": []
+      }
+    },
+    "effective_from": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Effective From"
+    },
+    "effective_until": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Effective Until"
+    },
+    "pack": {
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Pack",
+      "type": "string"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/PolicyRule"
+      },
+      "minItems": 1,
+      "title": "Rules",
+      "type": "array"
+    },
+    "version": {
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "pack",
+    "version",
+    "rules"
+  ],
+  "title": "PolicyPack",
+  "type": "object"
+}

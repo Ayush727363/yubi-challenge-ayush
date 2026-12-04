@@ -6,7 +6,14 @@ import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from callguard.extract.pii import PiiKind, find_pii, luhn_valid, pan_valid, verhoeff_valid
+from callguard.extract.pii import (
+    PiiKind,
+    find_pii,
+    luhn_valid,
+    named_kinds,
+    pan_valid,
+    verhoeff_valid,
+)
 from callguard.normalize import normalize
 from callguard.redact import mask
 
@@ -57,6 +64,7 @@ def kinds(text: str) -> list[tuple[str, bool]]:
         ("pan abcpe 1234 f", [("pan", True)]),
         ("account number 123456789012", [("account", True)]),
         ("khata 1234 5678 901", [("account", True)]),
+        ("account number 9876543210", [("account", True)]),
         ("call me on 9876543210", [("phone", True)]),
         ("+91 98765 43210", [("phone", True)]),
         ("ninety eight seventy six fifty four thirty two ten", [("phone", True)]),
@@ -99,6 +107,20 @@ def test_mention_span_is_the_source_text() -> None:
 
     assert mention.kind is PiiKind.AADHAAR
     assert text[mention.start : mention.end] == groups(AADHAAR)
+
+
+def test_mention_knows_whether_its_type_is_named() -> None:
+    def cued(text: str) -> list[bool]:
+        return [m.cued for m in find_pii(normalize(text))]
+
+    assert cued("your pan is ABCDE1234F") == [True]
+    assert cued("ABCDE1234F") == [False]
+    assert cued(f"aadhaar {BAD_AADHAAR}") == [True]
+    assert named_kinds(normalize("aadhaar ya pan card")) == {
+        PiiKind.AADHAAR,
+        PiiKind.PAN,
+        PiiKind.CARD,
+    }
 
 
 def test_mention_does_not_carry_the_value() -> None:

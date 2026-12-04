@@ -28,7 +28,7 @@ _DAY = (
     r"(?<![\d.,/])(?<!\d-)(?P<day>\d{1,2}(?:st|nd|rd|th)?"
     rf"|(?:[23]0[\s-])?(?:{'|'.join(_ORDINALS)}))(?!\d)"
 )
-_YEAR = r"(?:,?\s+(?P<year>20\d\d)\b)?"
+_YEAR = r"(?:,?\s+(?P<year>(?:19|20)\d\d)\b)?"
 _TAREEKH = r"(?:tareekh|tarikh|taarikh|tareek)\b"
 
 _ISO = re.compile(r"(?<![\d-])(?P<year>\d{4})-(?P<month>\d{1,2})-(?P<day>\d{1,2})(?![\d-])")

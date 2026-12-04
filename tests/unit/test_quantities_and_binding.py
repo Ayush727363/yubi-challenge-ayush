@@ -92,6 +92,54 @@ def test_generic_offers(text: str, generic: bool) -> None:
 
 
 @pytest.mark.parametrize(
+    ("text", "generic"),
+    [
+        ("we have a new top up loan for you, EMI will be 8200", [True]),
+        ("aap eligible hain, EMI 8200 hogi", [True]),
+        ("top up EMI 8200. aapki EMI 12499 hai", [True, False]),
+        ("new loan ka EMI 8200 hoga, aapka existing EMI 12499 hai", [True, False]),
+        ("aapka naya EMI 12499 hai", [False]),
+    ],
+)
+def test_quotes_for_another_product(text: str, generic: list[bool]) -> None:
+    assert [q.generic for q in quantities(text)] == generic
+
+
+@pytest.mark.parametrize(
+    ("text", "negated"),
+    [
+        ("aapka rate 8% nahi hai 14% hai", [True, False]),
+        ("EMI 5000 nahi, 12499 hai", [True, False]),
+        ("it is not 8 percent", [True]),
+        ("aapne 12499 nahi bhari", [False]),
+        ("aapka rate 8% hai", [False]),
+    ],
+)
+def test_negated_figures(text: str, negated: list[bool]) -> None:
+    assert [q.negated for q in quantities(text)] == negated
+
+
+@pytest.mark.parametrize(
+    ("text", "past"),
+    [
+        ("pehle EMI 11000 thi ab 12499 hai", [True, False]),
+        ("earlier it was 11000", [True]),
+        ("as I said earlier your EMI is 12499", [False]),
+        ("12499 the next month", [False]),
+    ],
+)
+def test_past_figures(text: str, past: list[bool]) -> None:
+    assert [q.past for q in quantities(text)] == past
+
+
+def test_ambiguous_binding_names_its_candidates() -> None:
+    normalized = normalize("EMI 12499 outstanding")
+    (binding,) = bind_quantities(normalized, extract_quantities(normalized, CALL_DATE))
+
+    assert set(binding.candidates) == {RecordField.EMI, RecordField.OUTSTANDING}
+
+
+@pytest.mark.parametrize(
     ("text", "period"),
     [
         ("1.5% per month", Period.MONTHLY),

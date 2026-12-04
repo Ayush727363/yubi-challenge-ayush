@@ -1,0 +1,13 @@
+# Numbers of the verdict function (SPEC 5.2).
+# The two probabilities are placeholders until the classifier exists. In P7 they are chosen on the
+# dev split, never on test or blind data, and the status becomes "calibrated".
+status: provisional
+block_threshold: 0.9
+review_threshold: 0.5
+medium_review_count: 2
+severity_weights:
+  INFO: 0.0
+  LOW: 0.05
+  MEDIUM: 0.2
+  HIGH: 0.5
+  CRITICAL: 0.95

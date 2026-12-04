@@ -40,13 +40,14 @@ class Binding:
     """A quantity and the field it states, if any.
 
     ``weak`` marks a due date bound only by "tak" or "before", which may be a requested payment date
-    rather than a claim about the contract.
+    rather than a claim about the contract. ``candidates`` lists the fields of an ambiguous binding.
     """
 
     quantity: Quantity
     status: BindingStatus
     field: RecordField | None = None
     weak: bool = False
+    candidates: tuple[RecordField, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,7 +204,8 @@ def _unclaimed(
 def _resolve(quantity: Quantity, winners: list[_Cue]) -> Binding:
     fields = {cue.field for cue in winners}
     if len(fields) > 1:
-        return Binding(quantity, BindingStatus.AMBIGUOUS)
+        candidates = tuple(sorted(f for f in fields if f is not None))
+        return Binding(quantity, BindingStatus.AMBIGUOUS, candidates=candidates)
     field = next(iter(fields), None)
     if field is None or not _plausible(quantity, field):
         return Binding(quantity, BindingStatus.UNBOUND)

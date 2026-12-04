@@ -72,16 +72,20 @@ class PiiKind(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class PiiMention:
-    """An identifier at an original span. The value itself is deliberately not stored."""
+    """An identifier at an original span. The value itself is deliberately not stored.
+
+    ``cued`` tells whether a word naming this type of identifier is nearby.
+    """
 
     kind: PiiKind
     start: int
     end: int
     valid: bool
+    cued: bool = False
 
 
 @dataclass(frozen=True, slots=True)
-class _Chunk:
+class DigitChunk:
     """Digits written without a gap, with their span in the numeric view."""
 
     start: int
@@ -126,10 +130,21 @@ def pan_valid(pan: str) -> bool:
     return bool(_PAN_WHOLE.fullmatch(lowered)) and lowered[3] in _PAN_HOLDER_TYPES
 
 
+def named_kinds(text: NormalizedText) -> frozenset[PiiKind]:
+    """Return the identifier types an utterance names, whether or not it states one."""
+    cues = {
+        PiiKind.AADHAAR: _AADHAAR_CUE,
+        PiiKind.CARD: _CARD_CUE,
+        PiiKind.PAN: _PAN_CUE,
+        PiiKind.ACCOUNT: _ACCOUNT_CUE,
+    }
+    return frozenset(kind for kind, cue in cues.items() if cue.search(text.numeric.text))
+
+
 def find_pii(text: NormalizedText) -> list[PiiMention]:
     """Find personal identifiers, written, spaced or spoken, as original spans in order."""
     mentions = _find_pans(text)
-    for stream in _digit_streams(text):
+    for stream in digit_streams(text):
         mentions += _classify(text, stream)
     return sorted(mentions, key=lambda m: (m.start, m.end))
 
@@ -137,7 +152,7 @@ def find_pii(text: NormalizedText) -> list[PiiMention]:
 def sensitive_spans(text: NormalizedText) -> list[tuple[int, int]]:
     """Return the original spans to mask: all PII plus every run of nine or more digits."""
     spans = [(m.start, m.end) for m in find_pii(text)]
-    for stream in _digit_streams(text):
+    for stream in digit_streams(text):
         if sum(len(chunk.digits) for chunk in stream) >= _MIN_SENSITIVE_DIGITS:
             spans.append(text.numeric.to_original(stream[0].start, stream[-1].end))
     return sorted(spans)
@@ -154,12 +169,13 @@ def _find_pans(text: NormalizedText) -> list[PiiMention]:
             PiiKind.PAN,
             *text.numeric.to_original(*span),
             valid=pan_valid(re.sub(r"[\s-]", "", written)),
+            cued=_is_cued(numeric, _PAN_CUE, *span),
         )
         for span, written in found.items()
     ]
 
 
-def _digit_streams(text: NormalizedText) -> list[list[_Chunk]]:
+def digit_streams(text: NormalizedText) -> list[list[DigitChunk]]:
     """Group digit chunks that could be read as one identifier.
 
     Amounts and composed numbers ("two lakh") are left out; spoken pairs ("ninety eight") stay in.
@@ -171,9 +187,9 @@ def _digit_streams(text: NormalizedText) -> list[list[_Chunk]]:
         if _is_quantity(numeric[token.start : token.end], token.style)
         for position in range(token.start, token.end)
     }
-    streams: list[list[_Chunk]] = []
+    streams: list[list[DigitChunk]] = []
     for match in _DIGITS.finditer(numeric):
-        chunk = _Chunk(match.start(), match.end(), match.group())
+        chunk = DigitChunk(match.start(), match.end(), match.group())
         if chunk.start in composed or _is_amount(numeric, chunk) or _is_embedded(numeric, chunk):
             continue
         if streams and _continues(numeric, streams[-1][-1], chunk):
@@ -191,12 +207,12 @@ def _is_quantity(written: str, style: NumberStyle) -> bool:
     return style is NumberStyle.GROUPED or (style is NumberStyle.WORDS and len(written) > 2)
 
 
-def _is_amount(numeric: str, chunk: _Chunk) -> bool:
+def _is_amount(numeric: str, chunk: DigitChunk) -> bool:
     before = numeric[max(0, chunk.start - 8) : chunk.start]
     return bool(_AMOUNT_BEFORE.search(before) or _AMOUNT_AFTER.match(numeric, chunk.end))
 
 
-def _is_embedded(numeric: str, chunk: _Chunk) -> bool:
+def _is_embedded(numeric: str, chunk: DigitChunk) -> bool:
     """Return whether a short chunk touches letters, as in a PAN or a loan id."""
     touches = _LETTER_BEFORE.search(numeric[max(0, chunk.start - 1) : chunk.start]) or (
         _LETTER_AFTER.match(numeric, chunk.end)
@@ -204,7 +220,7 @@ def _is_embedded(numeric: str, chunk: _Chunk) -> bool:
     return bool(touches) and len(chunk.digits) < _MIN_SENSITIVE_DIGITS
 
 
-def _continues(numeric: str, previous: _Chunk, chunk: _Chunk) -> bool:
+def _continues(numeric: str, previous: DigitChunk, chunk: DigitChunk) -> bool:
     gap = numeric[previous.end : chunk.start]
     if _GAP.fullmatch(gap):
         return True
@@ -212,12 +228,12 @@ def _continues(numeric: str, previous: _Chunk, chunk: _Chunk) -> bool:
     return short and bool(_PUNCTUATED_GAP.fullmatch(gap))
 
 
-def _classify(text: NormalizedText, stream: list[_Chunk]) -> list[PiiMention]:
+def _classify(text: NormalizedText, stream: list[DigitChunk]) -> list[PiiMention]:
     """Cut a digit stream into identifiers, trying the longest reading from each chunk first."""
     mentions = []
     i = 0
     while i < len(stream):
-        best: tuple[PiiKind, bool, int] | None = None
+        best: tuple[PiiKind, bool, bool, int] | None = None
         digits = ""
         for end in range(i, len(stream)):
             digits += stream[end].digits
@@ -229,32 +245,35 @@ def _classify(text: NormalizedText, stream: list[_Chunk]) -> list[PiiMention]:
         if best is None:
             i += 1
             continue
-        kind_found, valid, after = best
+        kind_found, valid, cued, after = best
         span = text.numeric.to_original(stream[i].start, stream[after - 1].end)
-        mentions.append(PiiMention(kind_found, *span, valid=valid))
+        mentions.append(PiiMention(kind_found, *span, valid=valid, cued=cued))
         i = after
     return mentions
 
 
-def _kind_of(numeric: str, digits: str, start: int, end: int) -> tuple[PiiKind, bool] | None:
-    """Return the identifier type of a digit string and whether it passes that type's checks."""
+def _is_cued(numeric: str, cue: re.Pattern[str], start: int, end: int) -> bool:
+    before = cue.search(numeric, max(0, start - _CUE_BEFORE), start)
+    return bool(before or cue.search(numeric, end, end + _CUE_AFTER))
 
-    def cued(cue: re.Pattern[str]) -> bool:
-        before = cue.search(numeric, max(0, start - _CUE_BEFORE), start)
-        return bool(before or cue.search(numeric, end, end + _CUE_AFTER))
 
+def _kind_of(numeric: str, digits: str, start: int, end: int) -> tuple[PiiKind, bool, bool] | None:
+    """Return a digit string's type, whether it passes the checks, and whether it is cued."""
     if aadhaar_valid(digits):
-        return PiiKind.AADHAAR, True
+        return PiiKind.AADHAAR, True, _is_cued(numeric, _AADHAAR_CUE, start, end)
     if card_valid(digits):
-        return PiiKind.CARD, True
+        return PiiKind.CARD, True, _is_cued(numeric, _CARD_CUE, start, end)
+    # An account number can look like a mobile number; the word right before it decides.
+    if len(digits) == 10 and _ACCOUNT_CUE.search(numeric, max(0, start - 20), start):
+        return PiiKind.ACCOUNT, True, True
     if _is_phone(digits):
-        return PiiKind.PHONE, True
-    if 9 <= len(digits) <= 18 and cued(_ACCOUNT_CUE):
-        return PiiKind.ACCOUNT, True
-    if len(digits) == 12 and cued(_AADHAAR_CUE):
-        return PiiKind.AADHAAR, False
-    if len(digits) in (15, 16) and cued(_CARD_CUE):
-        return PiiKind.CARD, False
+        return PiiKind.PHONE, True, False
+    if 9 <= len(digits) <= 18 and _is_cued(numeric, _ACCOUNT_CUE, start, end):
+        return PiiKind.ACCOUNT, True, True
+    if len(digits) == 12 and _is_cued(numeric, _AADHAAR_CUE, start, end):
+        return PiiKind.AADHAAR, False, True
+    if len(digits) in (15, 16) and _is_cued(numeric, _CARD_CUE, start, end):
+        return PiiKind.CARD, False, True
     return None
 
 
