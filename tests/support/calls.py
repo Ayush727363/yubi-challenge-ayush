@@ -149,6 +149,48 @@ def calls(call_id: str = "C-1") -> st.SearchStrategy[CallRecord]:
     return records(call_id).map(CallRecord.model_validate)
 
 
+def identity_calls() -> st.SearchStrategy[CallRecord]:
+    """Return calls in which it matters who is on the line and when that was established."""
+    turns = st.lists(
+        st.sampled_from(
+            [
+                ("agent", "aapki EMI 12,499 rupaye hai"),
+                ("agent", "apni date of birth bataiye"),
+                ("agent", "aapka outstanding 2,45,000 rupaye hai"),
+                ("customer", "17 march 1994"),
+                ("customer", "18 march 1994"),
+                ("customer", "main unki wife bol rahi hoon"),
+                ("customer", "haan ji"),
+            ]
+        ).map(lambda line: {"speaker": line[0], "text": line[1]}),
+        min_size=1,
+        max_size=8,
+    )
+    events = st.lists(
+        st.fixed_dictionaries(
+            {
+                "type": st.sampled_from(["auth_verified", "auth_failed", "third_party"]),
+                "at_turn": st.integers(0, 8),
+            }
+        ),
+        max_size=3,
+    )
+    record = {
+        "call_id": st.just("C-1"),
+        "campaign": st.sampled_from(["support", "collections"]),
+        "started_at": st.just("2026-12-04T11:00:00+05:30"),
+        "customer": st.just(
+            {
+                "verification": {"dob": "1994-03-17"},
+                "loan": {"emi_inr": 12499, "outstanding_inr": 245000},
+            }
+        ),
+        "turns": turns,
+        "events": st.one_of(st.none(), events),
+    }
+    return st.fixed_dictionaries(record).map(CallRecord.model_validate)
+
+
 def call_lists(max_size: int = 4) -> st.SearchStrategy[list[CallRecord]]:
     """Return calls with different ids."""
     return st.integers(0, max_size).flatmap(

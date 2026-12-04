@@ -11,9 +11,10 @@ from hypothesis import strategies as st
 
 from callguard.engine.streaming import StreamingAuditor
 from callguard.engine.verdict import decide
+from callguard.policy.models import Thresholds
 from callguard.schema import CallRecord, Finding, VerdictLevel
 from support.calls import calls
-from support.findings import FINDINGS, THRESHOLDS
+from support.findings import FINDING_PAIRS, THRESHOLDS
 from support.fixtures import POLICIES
 
 pytestmark = pytest.mark.invariants
@@ -21,8 +22,11 @@ pytestmark = pytest.mark.invariants
 ORDER = [VerdictLevel.PASS, VerdictLevel.REVIEW, VerdictLevel.BLOCK]
 
 
-@given(FINDINGS, FINDINGS, st.booleans(), THRESHOLDS)
-def test_more_findings_never_lower_verdict_or_score(some, more, degraded, thresholds) -> None:  # noqa: ANN001
+@given(FINDING_PAIRS, st.booleans(), THRESHOLDS)
+def test_more_findings_never_lower_verdict_or_score(
+    pair: tuple[list[Finding], list[Finding]], degraded: bool, thresholds: Thresholds
+) -> None:
+    some, more = pair
     level, score = decide(some, thresholds, degraded=degraded)
     new_level, new_score = decide(some + more, thresholds, degraded=degraded)
 

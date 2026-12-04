@@ -28,16 +28,23 @@ def make_finding(
     )
 
 
-FINDINGS = st.lists(
-    st.builds(
+def _findings(severities: list[Severity]) -> st.SearchStrategy[list[Finding]]:
+    finding = st.builds(
         make_finding,
-        severity=st.sampled_from(Severity),
+        severity=st.sampled_from(severities),
         confidence=st.floats(0, 1),
         deterministic=st.booleans(),
         turn_idx=st.integers(0, 9),
-    ),
-    max_size=8,
+    )
+    return st.lists(finding, max_size=6)
+
+
+# Both lists use the same few severities. With all of them, nearly every list would hold a CRITICAL,
+# and nothing would be learnt about the lower ones.
+FINDING_PAIRS = st.lists(st.sampled_from(Severity), min_size=1, max_size=3, unique=True).flatmap(
+    lambda severities: st.tuples(_findings(severities), _findings(severities))
 )
+FINDINGS = FINDING_PAIRS.map(lambda pair: pair[0] + pair[1])
 
 
 def _thresholds(values: tuple[list[float], list[float], int]) -> Thresholds:

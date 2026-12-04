@@ -9,7 +9,7 @@ from callguard.engine.state import uses_platform_auth
 from callguard.engine.streaming import StreamingAuditor
 from callguard.io import parse_json_line
 from callguard.schema import CallRecord, Turn, Verdict
-from support.calls import calls, without_timings
+from support.calls import calls, identity_calls, without_timings
 from support.fixtures import POLICIES
 
 pytestmark = pytest.mark.invariants
@@ -31,7 +31,7 @@ def judge_live(call: CallRecord) -> Verdict:
     return auditor.finalize()
 
 
-@given(calls())
+@given(st.one_of(calls(), identity_calls(), identity_calls()))
 def test_live_equals_batch(call: CallRecord) -> None:
     assert without_timings(judge_live(call)) == without_timings(audit_call(call, POLICIES))
 
