@@ -3,7 +3,7 @@
 **Candidate Name:** Ayush Dwivedi
 **Institution & Roll Identifier:** VIT | 23BCE1539
 **GitHub Repository Link:** https://github.com/Ayush727363/yubi-challenge-ayush
-**Target Commit Hash:** cb2209d47c20fa133a1a0d59c780f1deacb6a8bd
+**Target Commit Hash:** 6d87dbc73ea22caf551a570d3a4da246d3175b51
 
 Numbers: run 20261205T075934Z, commit a06b92a (`docs/results/`).
 
