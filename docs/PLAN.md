@@ -118,10 +118,10 @@ the property (verify once by mutation, note it in the Session Log).
 **Exit:** `make test` green in Docker, `make timed-clean-run` < 150 s.
 
 ## P11 — Docs, submission, freeze (🤖 + 🧑, Sun 10:00–14:00)
-- [ ] README: one-command run, architecture diagram (mermaid), flow, commands, screenshots
-- [ ] SUBMISSION.md ≤ 800 words, 8 sections, numbers from report.json (docs test enforces)
-- [ ] docs/ARCHITECTURE.md, docs/POLICIES.md (with interpretation notes), AI_AUDIT_LOG final
-- [ ] Fresh clone into a new folder → `make run` → passes (true clean-room check)
+- [x] README: one-command run, architecture diagram (mermaid), flow, commands, screenshots
+- [x] SUBMISSION.md ≤ 800 words, 8 sections, numbers from report.json (docs test enforces)
+- [x] docs/ARCHITECTURE.md, docs/POLICIES.md (with interpretation notes), AI_AUDIT_LOG final
+- [x] Fresh clone into a new folder → `make run` → passes (true clean-room check)
 - [ ] 🧑 Code-freeze commit **C1** (everything final). Then commit **C2** that changes ONLY the
       "Target Commit Hash" line in SUBMISSION.md to C1's SHA (a commit can't contain its own hash).
       `git tag submission C2`, push, make repo public / grant access. Submit **C2's full SHA** and mention
@@ -215,4 +215,6 @@ the property (verify once by mutation, note it in the Session Log).
 | Sat 05 Dec 13:25 | S11 | **S11 done.** All four views work against the real API: five tester examples give BLOCK, BLOCK, PASS, PASS (caller injection as INFO), BLOCK; policy lab validates (YAML error with line number), previews (5 of 200 calls PASS→REVIEW with `medium_review_count: 1`) and applies; live wall streams 50 calls; metrics renders report 20261205T074210Z. Screenshots in `docs/img/`. Console static tests: no external resources, imports resolve, copy rules |
 | Sat 05 Dec 13:45 | S12 | Plan: (1) first touch of blind, commit immediately; (2) audit test with the shipped model, group FN/FP by rule and root cause; (3) general fixes with adversarial tests that include look-alikes; (4) Docker `make test`, timing; (5) before/after on test, post-hoc blind; (6) lint |
 | Sat 05 Dec 13:45 | S12 | **S12 done.** First touch committed (c01284f): blind critical miss 35.8 % [25.4, 47.8], false-block rate on clean 27.1 % [16.6, 41.0]. Root causes fixed on test: a question about the speaker taken as a request for a human (ESC false alarms 37 → 3), AI questions and "insaan hoon" claims, stop/callback wording, arrest and veiled threats, shaming through employer or relatives, balance wiped on request, payment demands without "overdue". Test critical miss 29.9 % → 21.9 % (now optimistic: test was used to find the fixes); blind post-hoc unchanged at 35.8 %. A look-alike test found a pre-existing threat entry without reassurance exceptions; fixed. A Wilson bug at k = 0 fixed. 2010 tests green in Docker; no-cache rebuild + run 110 s; mypy and ruff clean |
+| Sat 05 Dec 14:05 | S13 | Plan: README, ARCHITECTURE, POLICIES, SUBMISSION (8 sections, ≤ 800 words, numbers from the reference run with a committed snapshot), docs test, DEFENSE_PREP, COMPLIANCE, clean-room clone |
+| Sat 05 Dec 14:05 | S13 | **S13 done.** Reference run 20261205T075934Z on clean commit a06b92a (snapshot in `docs/results/`). SUBMISSION 798 words; `tests/docs/test_submission.py` checks the limit, the section order, the placeholders and that every number is in the snapshot (3 of 4 invented numbers caught; the fourth equalled a real interval bound). Clean room: `git clone` into a temp folder, `make run` exit 0 in 51 s (Docker dependency layers cached), same numbers (run 20261205T080337Z); temp folder deleted. Compliance gap stated: a truly cold run depends on the network (395 s in P1 at 0.4 MB/s) |
 
