@@ -116,8 +116,12 @@ def test_policy_lab(client: TestClient) -> None:
 def test_stream(client: TestClient) -> None:
     events: list[dict[str, Any]] = []
     with client.websocket_connect("/v1/stream?n=3&speed=200") as socket:
-        while not (event := socket.receive_json()).get("done"):
-            events.append(event)
+        done = False
+        while not done:
+            for event in socket.receive_json():
+                done = done or bool(event.get("done"))
+                if not event.get("done"):
+                    events.append(event)
     finals = [e for e in events if e.get("final")]
     assert len(finals) == 3
     turns = [e for e in events if not e.get("final")]
@@ -153,3 +157,35 @@ def test_metrics_fall_back_to_the_reference_run(
     body = TestClient(app).get("/v1/metrics").json()
     assert body["report"]["run_id"] == "20261205T075934Z"
     assert body["report_source"].startswith("reference run")
+
+
+def stream_events(client: TestClient, query: str) -> list[dict[str, Any]]:
+    events: list[dict[str, Any]] = []
+    with client.websocket_connect(f"/v1/stream?{query}") as socket:
+        done = False
+        while not done:
+            for event in socket.receive_json():
+                done = done or bool(event.get("done"))
+                if not event.get("done"):
+                    events.append(event)
+    return events
+
+
+def test_english_stream_has_only_english_calls(client: TestClient) -> None:
+    events = stream_events(client, "n=6&speed=200&lang=en")
+    finals = [e for e in events if e.get("final")]
+    assert len(finals) == len({e["call_id"] for e in finals}) == 6
+    text = " ".join(e["text"].lower() for e in events if not e.get("final"))
+    hindi = {"hai", "hain", "aap", "aapka", "kripya", "nahi", "shukriya", "dhanyavaad", "matlab"}
+    assert not hindi & set(text.split())
+
+
+def test_repeated_calls_get_their_own_lines(client: TestClient) -> None:
+    service = client.app.state.service  # type: ignore[attr-defined]
+    original = service.sample
+    service.sample = original[:2]
+    try:
+        finals = [e for e in stream_events(client, "n=5&speed=200&lang=all") if e.get("final")]
+    finally:
+        service.sample = original
+    assert len({e["call_id"] for e in finals}) == 5

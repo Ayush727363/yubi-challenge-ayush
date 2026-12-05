@@ -57,7 +57,9 @@ def _invited_to_go_on(draft: Draft, writer: Writer) -> Draft | None:
     choices = identity_choices(draft.record.verify_by)
     flow = writer.seeds.flows[draft.record.campaign]
     rest = [
-        writer.seeds.utterance(turn, choices, writer.family, writer.language, writer.random)
+        writer.seeds.utterance(
+            turn, choices, writer.family, writer.language, writer.random, writer.mix
+        )
         for turn in flow[2:]  # after the greeting and the customer's hello
         if turn
     ]

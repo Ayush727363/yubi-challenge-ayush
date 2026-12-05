@@ -17,6 +17,8 @@ def test_console_is_served() -> None:
     )
     page = client.get("/")
     assert page.status_code == 200
+    assert page.headers["cache-control"] == "no-cache"
+    assert client.get("/static/js/api.js").headers["cache-control"] == "no-cache"
     for asset in re.findall(r'(?:src|href)="(/static/[^"]+)"', page.text):
         assert client.get(asset).status_code == 200
     for module in sorted(STATIC.rglob("*.js")):

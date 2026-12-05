@@ -333,3 +333,28 @@ Claude Code appends entries whenever a bug it introduced is caught (by tests, by
   (commit "console: tour, layout fixes, redesign").
 - Guard added so it can't recur: `test_metrics_fall_back_to_the_reference_run`.
 
+### AIA-27: "English only" played Hinglish, and the live wall counted -33 calls in progress
+- When / phase: review after S14, found by Ayush on Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: a language filter on `language_hint`, which is only the main language of a generated call; the
+  generator switches language in one sentence in five and the noise layer adds Hinglish fillers, so only 4 of the 67
+  "English" sample calls were English throughout. With 100 calls requested from 67, calls were replayed under the same
+  `call_id`; the wall merged them into one line and counted each end twice.
+- How it was caught: Ayush's screenshot (100 calls, 67 lines, -33 in progress, Hindi words under "English").
+- Root cause: a label of the data was taken for a property of the text, and call ids were assumed unique per run.
+- Fix + commit: the generator can keep a whole call in one language (off by default, same random draws, so every split
+  and the manifest are unchanged); the live wall plays 200 such calls per language; replayed calls get their own ids; a
+  call's end is counted once; events are sent in batches (commit "live wall: real single-language calls, unique lines").
+- Guard added so it can't recur: `test_english_stream_has_only_english_calls`, `test_repeated_calls_get_their_own_lines`,
+  `test_single_language_calls_never_switch`.
+
+### AIA-28: A browser ran stale console code after an upgrade
+- When / phase: same review, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: static files served without `Cache-Control`; the browser kept an old `api.js` that expected one
+  event per message and broke on the new batches.
+- How it was caught: checking the live wall in the browser after the change.
+- Root cause: heuristic caching of files that have a `Last-Modified` header but no caching policy.
+- Fix + commit: the console's files are served with `Cache-Control: no-cache` (same commit).
+- Guard added so it can't recur: `test_console_is_served` checks the header.
+

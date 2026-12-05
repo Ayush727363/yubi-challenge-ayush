@@ -257,3 +257,15 @@ def test_requested_callbacks_are_close_to_the_request() -> None:
         requested = datetime.fromisoformat(call["customer"]["callback_requested_at"])
         assert started.hour >= 19
         assert 0 <= (started - requested).total_seconds() <= 25 * 60
+
+
+@pytest.mark.parametrize(("only", "hint"), [("en", "en"), ("hing", "hi-en")])
+def test_single_language_calls_never_switch(only: str, hint: str) -> None:
+    for i in range(20):
+        call = make_call(SEEDS, "single", i, only=only)
+        assert call["language_hint"] == hint
+        assert call["meta"]["noise"] == "none"
+    english = " ".join(
+        t["text"] for i in range(20) for t in make_call(SEEDS, "single", i, only="en")["turns"]
+    )
+    assert not {"hai", "aapka", "kripya", "dhanyavaad", "shukriya"} & set(english.lower().split())

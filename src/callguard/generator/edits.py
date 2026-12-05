@@ -47,10 +47,11 @@ class Writer:
     family: str
     language: str
     random: Random
+    mix: bool = True
 
     def piece(self, step: str) -> Piece:
         """Return a paraphrase of a step."""
-        return self.seeds.piece(step, self.family, self.language, self.random)
+        return self.seeds.piece(step, self.family, self.language, self.random, self.mix)
 
 
 Edit = Callable[[Draft, Writer], Draft | None]

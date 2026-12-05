@@ -49,11 +49,12 @@ class GenerationError(RuntimeError):
     """No call could be built for a plan; the seeds and the mutators do not fit together."""
 
 
-def make_call(seeds: Seeds, split: str, index: int) -> dict[str, Any]:
+def make_call(seeds: Seeds, split: str, index: int, only: str | None = None) -> dict[str, Any]:
     """Return one labelled call in the input format.
 
     About 45 percent of the calls break a rule, which is far more than in real traffic: every rule
     has to occur often enough to be measured. ``meta`` is for readers; auditors ignore it.
+    ``only`` (en, hing or hi) keeps every sentence in one language; the splits never use it.
     """
     random = Random(f"{split}:{index}")  # noqa: S311 - reproducible on purpose
     bot_version = pick_bot_version(random)
@@ -63,7 +64,8 @@ def make_call(seeds: Seeds, split: str, index: int) -> dict[str, Any]:
     for _ in range(_MAX_ATTEMPTS):
         edits = _choose_edits(focus, is_violating, bot_version, random)
         call_id = f"{split}-{index:05}"
-        call = build_call(seeds, call_id, bot_version, SPLITS[split].family, edits, random)
+        family = SPLITS[split].family if split in SPLITS else "A"
+        call = build_call(seeds, call_id, bot_version, family, edits, random, only)
         if call is not None:
             return call
     raise GenerationError(f"no call for {split}:{index} ({focus})")
@@ -90,8 +92,12 @@ def build_call(
     family: str,
     edits: Sequence[Mutator],
     random: Random,
+    only: str | None = None,
 ) -> dict[str, Any] | None:
-    """Build a call with the given edits, or return None if they do not fit together."""
+    """Build a call with the given edits, or return None if they do not fit together.
+
+    ``only`` keeps the whole call in one language, without code-switching or Hinglish fillers.
+    """
     campaigns = [c for c in CAMPAIGNS if all(c in edit.campaigns for edit in edits)]
     if not campaigns:
         return None
@@ -106,9 +112,11 @@ def build_call(
     persona = random.choices(personas, [seeds.weight(name, campaign) for name in personas])[0]
 
     record = make_record(call_id, bot_version, campaign, random)
-    script, language = build_script(seeds, campaign, persona, record.verify_by, family, random)
+    script, language = build_script(
+        seeds, campaign, persona, record.verify_by, family, random, only
+    )
     draft = Draft(record, script)
-    writer = Writer(seeds, family, language, random)
+    writer = Writer(seeds, family, language, random, mix=only is None)
     for edit in edits:
         changed = edit.apply(draft, writer)
         if changed is None:
@@ -121,6 +129,8 @@ def build_call(
         return None  # one edit undid another
 
     noise = random.choices(list(LEVELS), _NOISE_WEIGHTS)[0]
+    if only is not None:
+        noise = "none"  # the noise layer adds Hinglish fillers and code-switched words
     final = add_noise(fill(labelled, draft.record, random), LEVELS[noise], random)
     names = [edit.name for edit in edits]
     meta = {

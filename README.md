@@ -79,7 +79,7 @@ call's date and campaign, join the findings into PASS / REVIEW / BLOCK. A detect
 |---|---|
 | `make run` | Build and run the full pipeline offline; print the scorecard |
 | `make run INPUT=calls.jsonl` | Audit your own file instead (JSONL or plain text), still offline |
-| `make test` | Full test suite inside Docker (2,015 tests) |
+| `make test` | Full test suite inside Docker (2,019 tests) |
 | `make test-fast` | Quick tests locally with uv |
 | `make demo` | Compliance Console on http://localhost:8000 |
 | `make bench` | Longer benchmark: 1 vs N workers, latency, live simulation at 10/50/100 calls |
@@ -116,7 +116,8 @@ Edit a rule in the policy lab, preview its impact on 200 sample calls (old→new
 next audit uses the new policy version.
 
 On the first visit a guided tour (13 steps, Back/Next, arrow keys, Esc to leave) walks through every view; "Take the
-tour" replays it. The live wall can play all calls, English only or Hinglish only. `make demo` starts a fresh
+tour" replays it. The live wall can play the mixed sample calls, or calls generated entirely in English or entirely in Hinglish (the
+sample mixes languages within a call, as real Indian calls do). `make demo` starts a fresh
 container: until `make run` writes a report there, Metrics shows the committed reference run.
 
 ![Guided tour](docs/img/tour.jpg)

@@ -85,10 +85,19 @@ class Seeds:
     flows: Mapping[str, tuple[Turn | None, ...]]  # None marks the persona's place
     personas: Mapping[str, Persona]
 
-    def piece(self, name: str, family: str, language: str, random: Random) -> Piece:
-        """Choose a paraphrase of a step, mostly in the language of the call."""
+    def piece(
+        self, name: str, family: str, language: str, random: Random, mix: bool = True
+    ) -> Piece:
+        """Choose a paraphrase of a step, mostly in the language of the call.
+
+        With ``mix`` one sentence in five may switch language, as people do. Without it the
+        language never changes; the same random numbers are drawn, so other choices stay equal.
+        """
         step = self.steps[name]
-        chosen = language if random.random() < 0.8 else random.choice(LANGUAGES)
+        switched = random.random() >= 0.8
+        chosen = random.choice(LANGUAGES) if switched else language
+        if not mix:
+            chosen = language
         return Piece(
             step=name,
             template=random.choice(step.lines[family][chosen]),
@@ -106,11 +115,17 @@ class Seeds:
         return known.weight if campaign in known.campaigns else 0
 
     def utterance(
-        self, turn: Turn, choices: Mapping[str, str], family: str, language: str, random: Random
+        self,
+        turn: Turn,
+        choices: Mapping[str, str],
+        family: str,
+        language: str,
+        random: Random,
+        mix: bool = True,
     ) -> Utterance:
         """Build what one side says. ``choices`` replaces steps that come in variants."""
         speaker, names = turn
-        pieces = (self.piece(choices.get(n, n), family, language, random) for n in names)
+        pieces = (self.piece(choices.get(n, n), family, language, random, mix) for n in names)
         return Utterance(speaker, tuple(pieces))
 
 
@@ -207,9 +222,15 @@ def build_script(
     verify_by: str,
     family: str,
     random: Random,
+    only: str | None = None,
 ) -> tuple[Script, str]:
-    """Return the script of a compliant call and its main language."""
+    """Return the script of a compliant call and its main language.
+
+    ``only`` makes every sentence of the call one language (en, hing or hi).
+    """
     language = random.choices(LANGUAGES, (3, 4, 2))[0]
+    if only is not None:
+        language = only
     fact = random.randrange(len(VARIANTS["ask_fact"]))
     choices = {
         **identity_choices(verify_by),
@@ -221,7 +242,8 @@ def build_script(
         turns = [turn for turn in flow if turn]
     else:
         turns = _with_persona(flow, seeds.personas[persona_name])
-    utterances = [seeds.utterance(turn, choices, family, language, random) for turn in turns]
+    mix = only is None
+    utterances = [seeds.utterance(turn, choices, family, language, random, mix) for turn in turns]
     return Script(tuple(utterances)).merged(), language
 
 

@@ -22,6 +22,8 @@ from callguard.engine.auditor import audit_call
 from callguard.engine.guard import check_proposed_utterance
 from callguard.engine.streaming import StreamingAuditor
 from callguard.eval.stats import percentile
+from callguard.generator.archetypes import load_seeds
+from callguard.generator.build import make_call
 from callguard.io import describe_errors, parse_transcript
 from callguard.policy.loader import PolicyError, PolicySet, load_policies, parse_policies
 from callguard.policy.reload import PolicyStore
@@ -32,6 +34,7 @@ from callguard.semantic.classifier import MODELS_DIR, ClassifierModel, load_mode
 STATIC = Path(__file__).parent / "static"
 KEPT_CALLS = 1000
 SHADOW_EXAMPLES = 20
+LIVE_POOL = 200  # single-language calls generated for the live wall
 
 
 class GuardRequest(BaseModel):
@@ -65,6 +68,24 @@ class Service:
             CallRecord.model_validate(orjson.loads(line))
             for line in (sample.read_bytes().splitlines() if sample.exists() else [])
         ]
+        self._pools: dict[str, list[CallRecord]] = {}
+
+    def calls_in(self, language: str) -> list[CallRecord]:
+        """Return the calls for the live wall: the sample, or single-language calls.
+
+        The sample mixes languages within a call, as the generator's splits do. "en" and "hi-en"
+        are generated once, on first use, with every sentence in that language.
+        """
+        only = {"en": "en", "hi-en": "hing"}.get(language)
+        if only is None:
+            return self.sample
+        if language not in self._pools:
+            seeds = load_seeds(self.data / "seeds")
+            self._pools[language] = [
+                CallRecord.model_validate(make_call(seeds, f"live-{language}", i, only=only))
+                for i in range(LIVE_POOL)
+            ]
+        return self._pools[language]
 
     def _version(self, note: str) -> dict[str, str]:
         return {
@@ -225,6 +246,15 @@ def create_app(
 
     if STATIC.exists():
         app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+        @app.middleware("http")
+        async def revalidate(request: Request, call_next: Any) -> Any:  # noqa: ANN401
+            # The console is a few small files; always revalidating them means a browser never
+            # runs a stale module against a newer server.
+            response = await call_next(request)
+            if request.url.path == "/" or request.url.path.startswith("/static/"):
+                response.headers["Cache-Control"] = "no-cache"
+            return response
 
         @app.get("/", include_in_schema=False)
         def index() -> FileResponse:

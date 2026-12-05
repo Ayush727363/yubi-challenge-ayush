@@ -90,7 +90,8 @@ export function render(container) {
   const onEvent = (event) => {
     const line = lineFor(event);
     if (event.final) {
-      counts.active -= 1;
+      if (line.ended) return; // a call's end is counted once
+      counts.active = Math.max(0, counts.active - 1);
       line.ended = true;
       line.verdict = event.verdict;
       line.ticker.textContent = `call ended, ${event.verdict.toLowerCase()}`;

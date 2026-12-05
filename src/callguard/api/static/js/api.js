@@ -38,9 +38,11 @@ export function stream(calls, speed, language, onEvent, onEnd) {
   const scheme = location.protocol === "https:" ? "wss" : "ws";
   const socket = new WebSocket(`${scheme}://${location.host}/v1/stream?n=${calls}&speed=${speed}&lang=${language}`);
   socket.onmessage = (message) => {
-    const event = JSON.parse(message.data);
-    if (event.done) onEnd(event.summary);
-    else onEvent(event);
+    // The server sends batches: everything decided since its last message.
+    for (const event of JSON.parse(message.data)) {
+      if (event.done) onEnd(event.summary);
+      else onEvent(event);
+    }
   };
   socket.onerror = () => onEnd(null, "The live stream was interrupted. Check that the server runs.");
   return socket;

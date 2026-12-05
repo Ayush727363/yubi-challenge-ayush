@@ -12,7 +12,7 @@ evidence. Gaps are stated, not hidden.
 | `Dockerfile` | yes | base images pinned by `@sha256` digest; non-root user; offline run |
 | Pinned lockfile | yes | `uv.lock`; `uv sync --frozen` in the image; `make lint` runs `uv lock --check` |
 | `src/` | yes | `src/callguard/` |
-| `tests/` with unit, edge-case and invariant tests | yes | 2,015 tests: `unit/`, `adversarial/` and `metamorphic/` (edge cases), `invariants/` (I1–I14), `integration/`, `arch/`, `docs/` |
+| `tests/` with unit, edge-case and invariant tests | yes | 2,019 tests: `unit/`, `adversarial/` and `metamorphic/` (edge cases), `invariants/` (I1–I14), `integration/`, `arch/`, `docs/` |
 
 ## Mandates
 
@@ -29,7 +29,7 @@ evidence. Gaps are stated, not hidden.
 | Pillar (weight) | Where it is shown |
 |---|---|
 | Correctness & invariants (35 %) | per-rule precision/recall with Wilson intervals on test and blind; 14 invariants; fixtures with a positive and a hard negative per rule |
-| Engineering rigor (25 %) | pinned, offline, deterministic; strict mypy and ruff; fail-closed degraded mode; hash-chained ledger; 26 logged AI mistakes with their guards |
+| Engineering rigor (25 %) | pinned, offline, deterministic; strict mypy and ruff; fail-closed degraded mode; hash-chained ledger; 28 logged AI mistakes with their guards |
 | Performance & quantitative depth (20 %) | p99 1.41 ms per turn; 8,359 turns/s on 8 workers (6.2× the 10× load); live simulation; calibration and ablation; drift alert |
 | Live defense (20 %) | `docs/DEFENSE_PREP.md`: 25 questions, 5 live rule changes with the exact YAML, known limitations |
 
@@ -42,4 +42,4 @@ evidence. Gaps are stated, not hidden.
 | Generator does not import engine, detectors or semantic | enforced by `tests/arch/test_imports.py` |
 | Blind set never opened | kept; only `callguard eval --split blind` read it; only aggregates were looked at |
 | No invented numbers | every number in SUBMISSION is checked against the committed snapshot of the reference run |
-| Real audit-log entries | AIA-1 to AIA-26 in `docs/AI_AUDIT_LOG.md` |
+| Real audit-log entries | AIA-1 to AIA-28 in `docs/AI_AUDIT_LOG.md` |

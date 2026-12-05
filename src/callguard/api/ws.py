@@ -1,7 +1,8 @@
 """WebSocket stream of simulated live calls for the console's live wall.
 
 ``/v1/stream?n=50&speed=20`` plays ``n`` sample calls at once, ``speed`` times faster than real
-time, and sends one event per decided turn, then one per finished call. Text is masked.
+time. Each message is a list of events: one per decided turn, one per finished call, and finally
+``{"done": true, "summary": ...}``. Text is masked.
 """
 
 import asyncio
@@ -33,9 +34,13 @@ def register_stream(app: FastAPI, service: "Service") -> None:
             return
         n = max(1, min(n, MAX_CALLS))
         speed = max(1.0, min(speed, MAX_SPEED))
-        # lang: all, en or hi-en (the language_hint of the sample calls).
-        pool = [c for c in service.sample if lang == "all" or c.language_hint == lang]
-        calls = list(itertools.islice(itertools.cycle(pool or service.sample), n))
+        # lang: all (the mixed sample), en or hi-en (calls entirely in that language).
+        pool = service.calls_in(lang)
+        # A call played twice gets its own id, so a client never merges two plays into one line.
+        calls = [
+            call if i < len(pool) else call.model_copy(update={"call_id": f"{call.call_id}-{i}"})
+            for i, call in enumerate(itertools.islice(itertools.cycle(pool), n))
+        ]
         queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
 
         async def run() -> None:
@@ -47,8 +52,17 @@ def register_stream(app: FastAPI, service: "Service") -> None:
 
         task = asyncio.create_task(run())
         try:
-            while (event := await queue.get()) is not None:
-                await socket.send_json(event)
+            finished = False
+            while not finished:
+                # Everything decided since the last message goes out as one batch, so a slow reader
+                # costs one send per batch instead of one per turn.
+                batch = [await queue.get()]
+                while not queue.empty():
+                    batch.append(queue.get_nowait())
+                finished = batch[-1] is None
+                events = [event for event in batch if event is not None]
+                if events:
+                    await socket.send_json(events)
             await socket.close()
         except WebSocketDisconnect:
             pass
