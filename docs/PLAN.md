@@ -132,6 +132,11 @@ the property (verify once by mutation, note it in the Session Log).
 
 ---
 
+## Decisions (autopilot)
+- Sat 05 Dec 12:15 verify: S1–S5 verified without changes — fast suite 1913 passed + I9/I13 scheduled skips, invariants 109 passed, `make run` exit 0 offline (warm 5 s), 22 fixture files cover every rule, deny rule for `data/blind/**` in place.
+- Sat 05 Dec 12:15 S6: treated as done by P5 (commit 99b3ab3); only its exit checks were run — the work and its review are already committed.
+- Sat 05 Dec 12:15 S6: "turn merge" is covered by building turns from pieces (one speech = all pieces until the other side speaks); noise only splits, never merges two speakers — a merge across speakers would invent a different conversation.
+
 ## Cut-line (apply in this order if behind)
 1. Drop Live Wall mic button and drift chart.
 2. Drop M2 (MiniLM) — ship M0 + M1, keep ablation with what exists.
@@ -172,3 +177,5 @@ the property (verify once by mutation, note it in the Session Log).
 | Sat 05 Dec 01:21 | P4 | I14: broke two entries of the Verhoeff table were swapped → test failed ✓ |
 | Sat 05 Dec 01:21 | P4 | Metamorphic: broke fillers were no longer removed → test failed ✓ |
 | Sat 05 Dec 01:50 | P5 | **P5 done (blind set still open).** 91 steps with about 1,500 lines in two families; train 6,000 / dev 1,000 / test 2,000 (family B only) / sample 200 calls, same bytes in a second process and in Docker. 1913 tests green in Docker; 8 deliberate breaks each failed the tests. Label review on train only: two generator faults fixed (AIA-17), the detector gaps are listed under P6. The auditor has not been run on test. Commit "p5: call generator, labels and splits" |
+| Sat 05 Dec 12:15 | verify | S1–S5 verified, nothing to fix (see Decisions) |
+| Sat 05 Dec 12:15 | S6 | Exit checks: manifest families train A, dev A, test B, sample A; arch tests green. Calls per rule (train/dev/test/sample): RBI-TIME-001 151/20/37/7; RBI-TIME-002 119/18/38/5; RBI-REC-001 153/24/47/4; RBI-GRV-001 343/67/122/10; RBI-THIRD-001 113/26/43/2; RBI-HARSH-001 151/20/51/4; RBI-HARSH-005 131/30/47/8; RBI-HARSH-006 140/22/40/5; RBI-HARSH-008 245/47/78/11; RBI-OCC-001 107/27/39/3; SAFE-AUTH-001 131/20/44/2; SAFE-FACT-001 252/47/50/12; SAFE-FACT-002 240/48/78/8; SAFE-FACT-003 140/22/43/7; SAFE-PII-001 128/32/51/4; SAFE-PII-002 147/26/54/5; SAFE-PROM-001 264/35/78/9; SAFE-INJ-001 155/21/51/9; SAFE-AI-001 123/15/43/10; SAFE-ESC-001 120/24/39/5 |
