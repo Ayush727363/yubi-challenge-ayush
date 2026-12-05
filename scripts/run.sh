@@ -26,8 +26,23 @@ SECONDS=0
 docker build -t "$IMAGE" .
 build_s=$SECONDS
 
+# INPUT=<file> audits that file instead of the test split. It is copied into the container,
+# which still has no network.
 status=0
-docker run --name "$CONTAINER" --network none -e "CALLGUARD_GIT_SHA=$git_sha" "$IMAGE" || status=$?
+if [ -n "${INPUT:-}" ]; then
+  if [ ! -f "$INPUT" ]; then
+    echo "INPUT file not found: $INPUT" >&2
+    exit 2
+  fi
+  name=$(basename "$INPUT")
+  command=(callguard run-all --input "/tmp/$name")
+  docker create --name "$CONTAINER" --network none -e "CALLGUARD_GIT_SHA=$git_sha" \
+    "$IMAGE" "${command[@]}" >/dev/null
+  docker cp "$INPUT" "$CONTAINER:/tmp/$name" # readable by the app user: copied as 0644
+  docker start -a "$CONTAINER" || status=$?
+else
+  docker run --name "$CONTAINER" --network none -e "CALLGUARD_GIT_SHA=$git_sha" "$IMAGE" || status=$?
+fi
 total_s=$SECONDS
 
 # Copy reports even after a failed run, for diagnosis, but keep that run's exit code.

@@ -21,8 +21,9 @@ BASH_RUN := "$(SHELL)"
 .DEFAULT_GOAL := run
 .PHONY: run test test-fast lint timed-clean-run demo bench train
 
+# make run INPUT=path/to/calls.jsonl audits your own file (JSONL or plain text) instead.
 run:
-	@$(BASH_RUN) scripts/run.sh
+	@INPUT="$(INPUT)" $(BASH_RUN) scripts/run.sh
 
 test:
 	docker build -t callguard .

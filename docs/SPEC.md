@@ -465,6 +465,13 @@ Report (`reports/report.json`, `reports/report.md`, rich terminal scorecard) mus
 - Drift view: violation rate per `bot_version` (generator emits 3 bot versions with different
   violation propensities) with a simple alert rule (rate > baseline + 3σ).
 
+Implemented (S7): `callguard run-all [--input FILE] [--include-blind] [--workers N]` and
+`callguard eval --split train|dev|test|blind --out FILE.md|.json`. Turn-scope pairs are matched closest first, each label
+and finding at most once; a call-scope rule counts once per call. Review load = REVIEW rate on clean calls × 100,000;
+false blocks are reported separately. Drift compares each bot version's flagged rate (auditor verdicts) with the oldest
+version. Every stage has a time budget that the report checks. `make run INPUT=FILE` audits a user's file
+(see docs/INPUT_FORMAT.md).
+
 ## 13. Performance targets (single laptop, CPU only, inside Docker)
 - Deterministic tier: p99 ≤ 2 ms/turn. Full pipeline incl. semantic: p99 ≤ 25 ms/turn on one core.
 - Throughput with 8 workers ≥ 1,500 turns/s (≥ 10× peak need). `make run` total < 180 s cold (target 120).

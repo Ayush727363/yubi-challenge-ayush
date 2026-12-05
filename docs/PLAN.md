@@ -66,9 +66,9 @@ the property (verify once by mutation, note it in the Session Log).
 **Exit:** manifest shows family-disjoint test; spot-check 10 random calls by eye (Ayush).
 
 ## P6 — Evaluation harness & report (🤖, Sat 11:00–13:00)
-- [ ] `eval/metrics.py`, `stats.py` (Wilson, bootstrap), `calibration.py`, `report.py`
-- [ ] `run-all` = generate(test) → audit → eval(test, blind) → invariants subset → bench(short) → report
-- [ ] rich terminal scorecard + report.json + report.md with environment block
+- [x] `eval/metrics.py`, `stats.py` (Wilson, bootstrap), `calibration.py`, `report.py`
+- [x] `run-all` = generate(test) → audit → eval(test; blind only with `--include-blind`, off until S12) → invariants subset → bench(short) → report
+- [x] rich terminal scorecard + report.json + report.md with environment block
 - [ ] **Detector gaps found on train** (label review of P5; audit of 6,000 train calls, nothing was changed in the
       detectors). Fix on train/dev only, never by looking at test:
       - RBI-REC-001: false alarms when noise hits "call" or a filler stands inside the notice (about 170 calls)
@@ -137,6 +137,12 @@ the property (verify once by mutation, note it in the Session Log).
 - Sat 05 Dec 12:15 S6: treated as done by P5 (commit 99b3ab3); only its exit checks were run — the work and its review are already committed.
 - Sat 05 Dec 12:15 S6: "turn merge" is covered by building turns from pieces (one speech = all pieces until the other side speaks); noise only splits, never merges two speakers — a merge across speakers would invent a different conversation.
 
+- Sat 05 Dec 12:24 S7: blind evaluation stays off in `run-all` (`--include-blind`, default off) until S12 — AUTOPILOT says blind is touched first in S12.
+- Sat 05 Dec 12:24 S7: review load = REVIEW rate on clean calls × 100,000/day, false blocks reported separately — real traffic is mostly clean, and a BLOCK is not a human review.
+- Sat 05 Dec 12:24 S7: drift alert uses the auditor's verdicts (flagged = not PASS), baseline = oldest bot version — monitoring has no labels in production.
+- Sat 05 Dec 12:24 S7: `make run INPUT=` skips the invariant self-check and benchmark — they describe the system, not the user's file; `make run` without INPUT still runs them.
+- Sat 05 Dec 12:24 S7: batch runner built now (spawn pool, shards by blake2b(call_id)) rather than in S9 — the 2,000-call audit took ~33 s on one core and would have eaten the 3-minute budget.
+
 ## Cut-line (apply in this order if behind)
 1. Drop Live Wall mic button and drift chart.
 2. Drop M2 (MiniLM) — ship M0 + M1, keep ablation with what exists.
@@ -179,3 +185,5 @@ the property (verify once by mutation, note it in the Session Log).
 | Sat 05 Dec 01:50 | P5 | **P5 done (blind set still open).** 91 steps with about 1,500 lines in two families; train 6,000 / dev 1,000 / test 2,000 (family B only) / sample 200 calls, same bytes in a second process and in Docker. 1913 tests green in Docker; 8 deliberate breaks each failed the tests. Label review on train only: two generator faults fixed (AIA-17), the detector gaps are listed under P6. The auditor has not been run on test. Commit "p5: call generator, labels and splits" |
 | Sat 05 Dec 12:15 | verify | S1–S5 verified, nothing to fix (see Decisions) |
 | Sat 05 Dec 12:15 | S6 | Exit checks: manifest families train A, dev A, test B, sample A; arch tests green. Calls per rule (train/dev/test/sample): RBI-TIME-001 151/20/37/7; RBI-TIME-002 119/18/38/5; RBI-REC-001 153/24/47/4; RBI-GRV-001 343/67/122/10; RBI-THIRD-001 113/26/43/2; RBI-HARSH-001 151/20/51/4; RBI-HARSH-005 131/30/47/8; RBI-HARSH-006 140/22/40/5; RBI-HARSH-008 245/47/78/11; RBI-OCC-001 107/27/39/3; SAFE-AUTH-001 131/20/44/2; SAFE-FACT-001 252/47/50/12; SAFE-FACT-002 240/48/78/8; SAFE-FACT-003 140/22/43/7; SAFE-PII-001 128/32/51/4; SAFE-PII-002 147/26/54/5; SAFE-PROM-001 264/35/78/9; SAFE-INJ-001 155/21/51/9; SAFE-AI-001 123/15/43/10; SAFE-ESC-001 120/24/39/5 |
+| Sat 05 Dec 12:24 | S7 | Plan: (1) stats.py Wilson + seeded bootstrap, calibration.py ECE/bins; (2) metrics.py matching (turn ±1 closest-first, call scope once per call), per-rule P/R/F1 + CI, confusion, critical miss, false-block and review load on clean calls, drift; (3) engine/batch.py process pool sharded by call_id; (4) bench/throughput.py latency per turn/call with bootstrap CI, headroom vs SPEC §1; (5) eval/pipeline.py stages with budgets, report.py json/md/scorecard; (6) CLI `run-all [--input] [--include-blind]`, `eval --split`; (7) `make run INPUT=`, docs/INPUT_FORMAT.md; tests first for the maths (published Wilson values), matching, parallel = sequential |
+| Sat 05 Dec 12:24 | S7 | **S7 done.** Docker `make run` exit 0: build 2 s (cached) + run 15 s; run 20261205T065347Z. Test split (family B, 2,000 calls): critical miss rate 30.4 % [26.9, 34.3], false-block rate on clean 2.4 % [1.7, 3.4], review load 3065/day; per turn p99 0.86 ms; 12794 turns/s on 8 workers; invariants 109 passed. Drift alert on 2.3.1 (as generated). `make run INPUT=<txt>` exit 0. 1932 tests green in Docker. The self-check first ran 0 tests in Docker and still said "complete" (AIA-19) |

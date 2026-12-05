@@ -238,3 +238,15 @@ Claude Code appends entries whenever a bug it introduced is caught (by tests, by
 - Root cause: a known trap was not carried over to the second place where YAML is read.
 - Fix + commit: the seed loader refuses repeated keys (commit "p5: call generator, labels and splits").
 - Guard added so it can't recur: that test.
+
+### AIA-19: A self-check that ran no tests reported success
+- When / phase: S7, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: `run-all` ran the invariant suite with `-p no:cacheprovider`. In Docker, `PYTEST_ADDOPTS` sets a
+  cache option, so pytest stopped with "Unknown config option" and ran nothing. The report said "0 passed, 0 failed" and
+  the run was marked complete.
+- How it was caught: reading the scorecard of the first Docker `make run`.
+- Root cause: success was defined as "no failures" instead of "the suite ran and passed".
+- Fix + commit: the plugin flag is gone, and a non-zero exit code or zero passed tests count as a failed self-check
+  (commit "s7: evaluation harness and report").
+- Guard added so it can't recur: `test_invariant_self_check_counts_a_suite_that_did_not_run_as_failed`.

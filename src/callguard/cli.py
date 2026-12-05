@@ -1,24 +1,21 @@
 """Command-line entry point for CallGuard."""
 
 import io as stdio
-import os
-import platform
 import re
 import sys
 from collections import Counter, defaultdict
-from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated
 
 import orjson
 import typer
 from rich.console import Console
-from rich.table import Table
 
-from callguard import __version__
 from callguard.engine.files import audit_file
 from callguard.engine.guard import check_proposed_utterance
 from callguard.engine.streaming import StreamingAuditor
+from callguard.eval import pipeline
+from callguard.eval.report import markdown, render_scorecard, write_report
 from callguard.generator.archetypes import SeedError, load_seeds
 from callguard.generator.build import SPLITS, make_split, manifest
 from callguard.io import load
@@ -28,14 +25,6 @@ from callguard.schema import CallRecord, GuardAction, RejectRecord, VerdictLevel
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 io_app = typer.Typer(no_args_is_help=True, help="Inspect input files.")
 app.add_typer(io_app, name="io")
-
-# Report sections and the PLAN phase that implements each one.
-_PENDING_SECTIONS = {
-    "detection": "P6",
-    "invariants": "P6",
-    "semantic": "P7",
-    "performance": "P8",
-}
 
 
 @app.callback()
@@ -49,17 +38,65 @@ def main() -> None:
 
 @app.command("run-all")
 def run_all(
-    reports_dir: Annotated[Path, typer.Option(help="Directory that receives report.json.")] = Path(
+    reports_dir: Annotated[Path, typer.Option(help="Directory that receives the reports.")] = Path(
         "reports"
     ),
+    input_file: Annotated[
+        Path | None, typer.Option("--input", help="Audit this JSONL or text file instead.")
+    ] = None,
+    include_blind: Annotated[
+        bool, typer.Option(help="Also evaluate the held-out set in data/blind (aggregates only).")
+    ] = False,
+    workers: Annotated[
+        int | None, typer.Option(help="Worker processes; default: CPUs, at most 8.")
+    ] = None,
+    invariants: Annotated[bool, typer.Option(help="Run the invariant self-check.")] = True,
 ) -> None:
-    """Run the full pipeline. Stub: writes a report with no measurements."""
-    report = _stub_report()
-    reports_dir.mkdir(parents=True, exist_ok=True)
-    path = reports_dir / "report.json"
-    path.write_bytes(orjson.dumps(report, option=orjson.OPT_INDENT_2 | orjson.OPT_APPEND_NEWLINE))
-    _print_scorecard(report, Console())
-    typer.echo(f"Wrote {path.as_posix()}")
+    """Generate the test split, audit, evaluate, self-check, benchmark and write the report.
+
+    Exits 1 if the data differs from the manifest or an invariant test fails.
+    """
+    report = pipeline.run_all(
+        input_file=input_file,
+        include_blind=include_blind,
+        workers=workers,
+        run_invariants=invariants,
+    )
+    json_path, md_path = write_report(report, reports_dir)
+    render_scorecard(report, Console())
+    typer.echo(f"Wrote {json_path.as_posix()} and {md_path.as_posix()}")
+    if report["status"] != "complete":
+        raise typer.Exit(1)
+
+
+@app.command("eval")
+def evaluate_split(
+    split: Annotated[str, typer.Option(help="train, dev, test or blind.")],
+    out: Annotated[Path, typer.Option(help="Result file, .md or .json.")],
+    workers: Annotated[int | None, typer.Option(help="Worker processes.")] = None,
+) -> None:
+    """Audit and evaluate one split. For blind only aggregate numbers are written, never calls."""
+    data = Path("data")
+    if split == "blind":
+        files = pipeline.blind_files(data)
+    elif split in ("train", "dev", "test"):
+        files = [data / "generated" / f"{split}.jsonl"]
+        if not files[0].exists():
+            typer.echo(f"Run `callguard generate --split {split}` first.", err=True)
+            raise typer.Exit(2)
+    else:
+        typer.echo("Unknown split. Choose train, dev, test or blind.", err=True)
+        raise typer.Exit(2)
+    runner = pipeline.Pipeline(data, Path("policies"), workers)
+    with runner.stage("evaluate"):
+        runner.report["sections"]["detection"] = {split: pipeline.evaluate_files(runner, files)}
+    runner.report["mode"] = f"eval {split}"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.suffix == ".json":
+        out.write_bytes(orjson.dumps(runner.report, option=orjson.OPT_INDENT_2))
+    else:
+        out.write_text(markdown(runner.report), encoding="utf-8", newline="\n")
+    typer.echo(f"Wrote {out.as_posix()}")
 
 
 @io_app.command("validate")
@@ -211,36 +248,6 @@ def _load_policy(directory: Path) -> PolicySet:
     except PolicyError as error:
         typer.echo(f"Invalid policy: {error}", err=True)
         raise typer.Exit(2) from None
-
-
-def _stub_report() -> dict[str, Any]:
-    """Return run metadata plus a null for every section that is not implemented yet."""
-    now = datetime.now(UTC)
-    return {
-        "status": "stub",
-        "run_id": now.strftime("%Y%m%dT%H%M%S.%fZ"),
-        "generated_at": now.isoformat(),
-        "callguard_version": __version__,
-        "environment": {
-            "git_sha": os.environ.get("CALLGUARD_GIT_SHA", "unknown"),
-            "python": platform.python_version(),
-            "os": platform.platform(),
-            "machine": platform.machine(),
-            "cpu_count": os.cpu_count(),
-        },
-        "sections": dict.fromkeys(_PENDING_SECTIONS),
-    }
-
-
-def _print_scorecard(report: dict[str, Any], console: Console) -> None:
-    """Render the scorecard; sections without data are shown as not implemented."""
-    table = Table(title="CallGuard scorecard (STUB)")
-    table.add_column("Section")
-    table.add_column("Result")
-    for section, phase in _PENDING_SECTIONS.items():
-        table.add_row(section, f"not implemented ({phase})")
-    console.print(table)
-    console.print(f"run {report['run_id']}  git {report['environment']['git_sha']}")
 
 
 if __name__ == "__main__":
