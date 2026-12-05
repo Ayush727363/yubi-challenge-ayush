@@ -1,0 +1,6 @@
+{
+  "source": "make run of run 20261205T075934Z printed 'callguard-timing build=1 run=25 total=26'; no-cache rebuild measured in S12",
+  "run_s": 25,
+  "no_cache_rebuild_and_run_s": 110,
+  "limit_s": 180
+}
