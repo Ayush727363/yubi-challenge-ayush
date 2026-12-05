@@ -67,6 +67,20 @@ def markdown(report: dict[str, Any]) -> str:
         ]
     if "performance" in sections:
         lines += _performance_md(sections["performance"])
+    if "ablation_test" in sections.get("semantic", {}):
+        lines += _semantic_md(sections["semantic"])
+    if "ledger" in sections:
+        led = sections["ledger"]
+        lines += [
+            "## Ledger",
+            "",
+            f"{led['entries']} entries, verified: {led['verified']}, head `{led['head']}`.",
+            "",
+            "Hourly Merkle roots (anchors to publish elsewhere):",
+            "",
+        ]
+        lines += [f"- {hour}: `{root}`" for hour, root in led["hourly_merkle_roots"].items()]
+        lines.append("")
     for name, value in sections.items():
         if isinstance(value, dict) and "skipped" in value:
             lines += [f"## {name.capitalize()}", "", f"_{value['skipped']}_", ""]
@@ -164,6 +178,50 @@ def _performance_md(perf: dict[str, Any]) -> list[str]:
         else "- Throughput: –",
     ]
     lines += [f"- Headroom over {k}: {v:.1f}×" for k, v in perf["headroom"].items() if v]
+    stream = perf.get("streaming")
+    if stream and stream.get("decision_ms"):
+        lines.append(
+            f"- Live simulation: {stream['calls']} calls, {stream['concurrency']} at once, "
+            f"{stream['speed']:g}× speed, one process: decision p50 "
+            f"{ms(stream['decision_ms']['p50'])}, p99 {ms(stream['decision_ms']['p99'])}"
+        )
+    return [*lines, ""]
+
+
+def _semantic_md(semantic: dict[str, Any]) -> list[str]:
+    ablation = semantic["ablation_test"]
+    lines = [
+        "## Semantic tier",
+        "",
+        f"Shipped: {semantic['selected'] or 'vocabulary only'} with the vocabulary "
+        f"(model `{semantic['model_sha']}`), chosen by {semantic['selected_by']}. Thresholds "
+        f"from dev: {semantic['thresholds']}. Training run {semantic['training_run_id']}.",
+        "",
+        "Ablation on test (family B, agent turns), at the review threshold:",
+        "",
+        "| Model | Dev macro-F1 | Test macro-F1 | Test ECE | p99 ms/turn |",
+        "|---|---|---|---|---|",
+    ]
+    for name, row in ablation["models"].items():
+        latency = row.get("latency_ms")
+        p99 = f"{latency['p99']:.2f}" if latency else "–"
+        lines.append(
+            f"| {name} | {row['dev_macro_f1']:.3f} | {row['test_macro_f1']:.3f} | "
+            f"{row['test_ece']:.3f} | {p99} |"
+        )
+    selected = ablation["models"].get(ablation["selected"], {})
+    lines += [
+        "",
+        f"Per class, {ablation['selected']} on test:",
+        "",
+        "| Class | Support | Precision | Recall | F1 |",
+        "|---|---|---|---|---|",
+    ]
+    for label, row in selected.get("test_per_class", {}).items():
+        lines.append(
+            f"| {label} | {row['support']} | {pct(row['precision'])} | "
+            f"{pct(row['recall'])} | {row['f1']:.3f} |"
+        )
     return [*lines, ""]
 
 
@@ -252,6 +310,18 @@ def _summary(sections: dict[str, Any], console: Console) -> None:
         console.print(
             f"Latency per turn p99 {ms(lat['per_turn_ms']['p99'])}; "
             f"{thr['turns_per_s']:.0f} turns/s on {thr['workers']} workers"
+        )
+    ledger = sections.get("ledger")
+    if ledger:
+        console.print(f"Ledger: {ledger['entries']} entries, verified {ledger['verified']}")
+    semantic = sections.get("semantic", {})
+    if "ablation_test" in semantic:
+        models = semantic["ablation_test"]["models"]
+        chosen = semantic["ablation_test"]["selected"]
+        console.print(
+            f"Semantic: shipped {chosen}, test macro-F1 "
+            f"{models[chosen]['test_macro_f1']:.3f} (vocabulary alone "
+            f"{models['m0']['test_macro_f1']:.3f})"
         )
     alerts = [v for v, row in sections.get("drift", {}).get("versions", {}).items() if row["alert"]]
     console.print(f"Drift alerts: {', '.join(alerts) or 'none'}")

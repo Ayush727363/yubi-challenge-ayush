@@ -122,7 +122,14 @@ class FakeClassifier:
 
 @pytest.mark.parametrize(
     ("probability", "expected"),
-    [(0.95, VerdictLevel.BLOCK), (0.6, VerdictLevel.REVIEW), (0.4, VerdictLevel.PASS)],
+    [
+        ((POLICIES.thresholds.block_threshold + 1) / 2, VerdictLevel.BLOCK),
+        (
+            sum((POLICIES.thresholds.review_threshold, POLICIES.thresholds.block_threshold)) / 2,
+            VerdictLevel.REVIEW,
+        ),
+        (POLICIES.thresholds.review_threshold / 2, VerdictLevel.PASS),
+    ],  # one probability in each region of the thresholds in force
 )
 def test_another_model_plugs_in_without_touching_rules(
     probability: float, expected: VerdictLevel

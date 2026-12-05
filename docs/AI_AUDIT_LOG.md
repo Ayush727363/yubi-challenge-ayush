@@ -250,3 +250,40 @@ Claude Code appends entries whenever a bug it introduced is caught (by tests, by
 - Fix + commit: the plugin flag is gone, and a non-zero exit code or zero passed tests count as a failed self-check
   (commit "s7: evaluation harness and report").
 - Guard added so it can't recur: `test_invariant_self_check_counts_a_suite_that_did_not_run_as_failed`.
+
+### AIA-20: Model selection that ignored the latency budget, and thresholds that let weak phrases block
+- When / phase: S8, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: a training script that chose the model with the best dev macro-F1 (vocabulary + M1 + M2, +0.003)
+  although MiniLM costs about 300 ms per turn against a 25 ms budget, and that searched thresholds from 0.3 upward with
+  no regard for the vocabulary's weak phrases (probability 0.6). Both thresholds came out at 0.3, so weak phrases
+  would have blocked calls instead of sending them to review.
+- How it was caught: reading the first training log before shipping anything.
+- Root cause: selection and thresholds were designed for the classifier in isolation, not for the engine that uses them.
+- Fix + commit: selection only among candidates within 15 ms p99 on dev; review capped at 0.6, block above it
+  (commit "s8-s9: semantic tier, ledger, streaming, benchmark").
+- Guard added so it can't recur: `test_verdict_table` and `test_another_model_plugs_in_without_touching_rules` assert
+  the three regions of the thresholds in force; the latency of every candidate is in `models/semantic_v1/ablation.json`.
+
+### AIA-21: An intermittent I02 failure that was really memory exhaustion
+- When / phase: S7–S8, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: tests and a model loader that let every process start a full OpenBLAS thread pool and hold a
+  dense 12 MB weight matrix. With 28 pytest workers, subprocesses sometimes failed to allocate memory; I02 reported only
+  "exit status 1".
+- How it was caught: making the I02 helper print the child's stderr, which showed `_ArrayMemoryError`.
+- Root cause: thread pools sized to the machine in every process, and a test helper that hid the child's error.
+- Fix + commit: one BLAS thread per process (tests, image), sparse weights (only the 46,740 buckets that have one), and
+  the helper reports stderr (commit "s8-s9: semantic tier, ledger, streaming, benchmark").
+- Guard added so it can't recur: the full invariant suite passed twice in a row under `-n auto`; I13 checks that the
+  sparse scorer reproduces training within 1e-6.
+
+### AIA-22: A WebSocket endpoint without a WebSocket library
+- When / phase: S10, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: `/v1/stream` with tests that passed (Starlette's test client needs no server library), but
+  uvicorn had no WebSocket implementation installed, so the live wall could not connect in a real browser.
+- How it was caught: clicking "Start calls" in the console during S11.
+- Root cause: the test client does not exercise the server's protocol stack.
+- Fix + commit: `websockets==17.4` pinned in `pyproject.toml` and `uv.lock` (commit "s10: api and websocket stream").
+- Guard added so it can't recur: the S11 check drives the console against a real uvicorn server.

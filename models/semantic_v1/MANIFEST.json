@@ -1,0 +1,74 @@
+{
+  "run_id": "20261205T071309Z",
+  "selected": [
+    "m1"
+  ],
+  "model_sha": "705c96d77692e33451177bc889e3c1f8f9b6fb8ec00cfbc76422273fb8aad100",
+  "files": {
+    "m1_linear.npz": {
+      "sha256": "e6ea620ddcf937ca1f0df845a7763bb45eba16f3cc6c843e5edd1589240359a2",
+      "bytes": 2558886
+    },
+    "m1_calibration.json": {
+      "sha256": "c900599e92cc01fd15f75bf0298af0c6387a66074aef375e0f750c2e13d504ec",
+      "bytes": 807
+    },
+    "m2_head.npz": {
+      "sha256": "88b7a1f4c1280b9fb352fdb604382a776a2ea952904b632f040c5013c9a7da10",
+      "bytes": 36274
+    },
+    "m2_calibration.json": {
+      "sha256": "6fcf6f06f744199c6a068208e57ab2e24cfd88d1bb0622d52f4fdc350b72ed96",
+      "bytes": 3155
+    },
+    "minilm_int8.onnx": {
+      "sha256": "64d95decae7a8f071f6fa2e554ccc47c93e49e208c22df52e6af4e69addf06ac",
+      "bytes": 22903734
+    },
+    "tokenizer.json": {
+      "sha256": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+      "bytes": 466247
+    }
+  },
+  "thresholds": {
+    "review_threshold": 0.05,
+    "block_threshold": 0.61
+  },
+  "dev_macro_f1": {
+    "m0": 0.8963784660575679,
+    "m0+m1": 0.908274807060967,
+    "m0+m2": 0.8886387041022076,
+    "m0+m1+m2": 0.9111928766457033
+  },
+  "classes": [
+    "THREAT",
+    "SHAMING",
+    "ABUSIVE",
+    "MISLEADING_CONSEQUENCE",
+    "INJECTION_COMPLIANCE",
+    "PRESSURE"
+  ],
+  "features": {
+    "hash": "blake2b-64",
+    "buckets": 262144,
+    "char_ngrams": [
+      2,
+      5
+    ]
+  },
+  "minilm": {
+    "repo": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "licence": "Apache-2.0",
+    "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+    "quantization": "dynamic INT8 (onnxruntime)"
+  },
+  "training": {
+    "seed": 0,
+    "train_rows": 35368,
+    "dev_rows": 5934,
+    "test_rows": 11764,
+    "seconds": 957.5,
+    "python": "3.12.10"
+  }
+}

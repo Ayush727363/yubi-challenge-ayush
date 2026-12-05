@@ -32,6 +32,7 @@ ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONHASHSEED=0 \
     PYTHONUNBUFFERED=1 \
     OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1 \
     PYTEST_ADDOPTS="-o cache_dir=/tmp/pytest_cache" \
     HYPOTHESIS_STORAGE_DIRECTORY=/tmp/hypothesis \
     HYPOTHESIS_PROFILE=reproducible

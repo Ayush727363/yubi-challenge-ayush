@@ -182,7 +182,7 @@ def test_required_files(files: dict[str, str], name: str) -> None:
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
-        ("block_threshold: 0.9", "block_threshold: 0.4", "must not exceed"),
+        ("block_threshold: 0.61", "block_threshold: 0.04", "must not exceed"),
         ("MEDIUM: 0.2", "MEDIUM: 0.6", "must not decrease"),
         ("  LOW: 0.05\n", "", "one weight per severity"),
         ("CRITICAL: 0.95", "CRITICAL: 1.5", "less than or equal to 1"),

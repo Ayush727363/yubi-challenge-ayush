@@ -11,6 +11,7 @@ from callguard.engine.auditor import audit_call
 from callguard.io import load
 from callguard.policy.loader import PolicySet
 from callguard.schema import AuditResult, CallRecord
+from callguard.semantic.model import SemanticModel
 
 
 @dataclass(slots=True)
@@ -23,7 +24,9 @@ class AuditSummary:
     verdicts: Counter[str] = field(default_factory=Counter)
 
 
-def audit_file(source: Path, target: Path, policy: PolicySet) -> AuditSummary:
+def audit_file(
+    source: Path, target: Path, policy: PolicySet, model: SemanticModel | None = None
+) -> AuditSummary:
     """Audit every record of ``source`` into ``target``, in input order.
 
     Invariant: one output line per input record, whether it was audited or rejected. The target
@@ -34,7 +37,7 @@ def audit_file(source: Path, target: Path, policy: PolicySet) -> AuditSummary:
     partial = target.with_name(f"{target.name}.partial")
     try:
         with partial.open("wb") as file:
-            for result in _results(source, policy):
+            for result in _results(source, policy, model):
                 _count(summary, result)
                 line = result.model_dump(mode="json")
                 file.write(orjson.dumps(line, option=orjson.OPT_APPEND_NEWLINE))
@@ -44,10 +47,10 @@ def audit_file(source: Path, target: Path, policy: PolicySet) -> AuditSummary:
     return summary
 
 
-def _results(source: Path, policy: PolicySet) -> Iterator[AuditResult]:
+def _results(source: Path, policy: PolicySet, model: SemanticModel | None) -> Iterator[AuditResult]:
     for record in load(source):
         if isinstance(record, CallRecord):
-            yield AuditResult(verdict=audit_call(record, policy))
+            yield AuditResult(verdict=audit_call(record, policy, model=model))
         else:
             yield AuditResult(reject=record)
 

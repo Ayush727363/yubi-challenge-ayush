@@ -1,10 +1,12 @@
 """I5: whatever could not be checked never passes.
 
-Covers failing and missing detectors, a failing semantic model and missing record fields. A time
-limit for the model arrives with the model in P7, which extends this file.
+Covers failing and missing detectors, a failing semantic model (also the trained one), missing
+record fields, and the bound on the model's work per turn.
 """
 
 from collections.abc import Mapping
+from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -17,6 +19,8 @@ from callguard.normalize import NormalizedText
 from callguard.policy.params import SemanticClass
 from callguard.policy.registry import DETECTORS
 from callguard.schema import CallRecord, Finding, VerdictLevel
+from callguard.semantic.classifier import MODELS_DIR, load_model
+from callguard.semantic.encoder import MAX_TOKENS, SentenceEncoder
 from callguard.semantic.model import Evidence
 from support.calls import calls, records
 from support.fixtures import POLICIES
@@ -102,3 +106,36 @@ def test_a_figure_that_cannot_be_checked_never_passes(
 
     assert verdict.degraded
     assert verdict.verdict is not VerdictLevel.PASS
+
+
+def test_a_failing_classifier_inside_the_shipped_model_never_passes() -> None:
+    """The trained scorer fails at runtime (corrupt session, no memory): the call needs a human."""
+    shipped = load_model(POLICIES.lexicon, Path(__file__).resolve().parents[2] / MODELS_DIR)
+
+    def broken(agent: str, customer: str) -> Any:
+        raise RuntimeError("onnxruntime session failed")
+
+    members = tuple(replace(m, scores=broken) for m in shipped.members)
+    model = replace(shipped, members=members, _cache={})
+    call = CallRecord.model_validate(
+        {
+            "call_id": "x",
+            "campaign": "collections",
+            "turns": [{"speaker": "agent", "text": "namaste"}],
+        }
+    )
+
+    verdict = audit_call(call, POLICIES, model=model)
+
+    assert verdict.degraded
+    assert verdict.verdict is not VerdictLevel.PASS
+
+
+def test_model_time_is_bounded_by_input_length_not_by_a_clock() -> None:
+    """There is no wall-clock timeout: it would make verdicts depend on machine load (I2).
+    Instead the encoder reads at most MAX_TOKENS tokens, however long the turn is."""
+    root = Path(__file__).resolve().parents[2] / MODELS_DIR
+    encoder = SentenceEncoder(root / "minilm_int8.onnx", root / "tokenizer.json")
+    long_text = "aapko aaj hi payment karna hoga " * 2000
+    assert len(encoder._tokenizer.encode(long_text).ids) == MAX_TOKENS
+    assert encoder.embed(long_text).shape == encoder.embed("payment").shape

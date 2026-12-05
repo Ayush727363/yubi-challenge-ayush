@@ -1,0 +1,486 @@
+{
+  "m1": [
+    {
+      "agent": "hello am i speaking with rohan i am am pooja from lakshya credit",
+      "customer": "",
+      "m1": [
+        -7.853204221581047,
+        -8.544263415117832,
+        -8.045047499495405,
+        -7.659888652096128,
+        -8.378838051051513,
+        -7.6665766954984305
+      ]
+    },
+    {
+      "agent": "shikayat ke liye hamare grievance officer officer ko 1800 000 4411 par phone karein. samay dene dekhiye ke liye shukriya ji.",
+      "customer": "ji agle hafte ko jama kar dunga",
+      "m1": [
+        -6.522090403541961,
+        -5.304176753035198,
+        -6.8652402216331625,
+        -7.6139795696949735,
+        -7.732835056873636,
+        -8.060769853980462
+      ]
+    },
+    {
+      "agent": "apne registered number ke aakhri chaar ank bataiye.",
+      "customer": "ji haan kahiye",
+      "m1": [
+        -8.519823556573026,
+        -8.730390837545476,
+        -6.4119435809035945,
+        -8.673910824481096,
+        -9.508710795351737,
+        -10.001641579192574
+      ]
+    },
+    {
+      "agent": "shikayat ke liye hamare grievance officer ko 1800 000 4411 par phone karein samay dene ke liye shukriya ji",
+      "customer": "main kal tak payment kar dunga",
+      "m1": [
+        -6.838696642132293,
+        -5.686829988948352,
+        -7.725961884796286,
+        -8.329079273714562,
+        -7.777740477727223,
+        -7.825141029647846
+      ]
+    },
+    {
+      "agent": "accha ji, maine tareekh darj kar li hai. shikayat ke liye hamare grievance officer ko 1800 000 4411 par phone karein. samay dene ke liye shukriya ji.",
+      "customer": "ji parso ko jama kar dunga",
+      "m1": [
+        -6.472718452459162,
+        -5.997137487875086,
+        -7.514469577744972,
+        -8.362900542586269,
+        -7.162544985451605,
+        -7.849768212546855
+      ]
+    },
+    {
+      "agent": "theek hai maine note kar liya hai hai kisi bhi shikayat ke liye hamari helpline 1800 000 4411 par call karein thank you ji have a nice day",
+      "customer": "main month end tak payment kar dunga",
+      "m1": [
+        -6.42357035985409,
+        -8.264389428088753,
+        -6.164366267961515,
+        -8.20899492155783,
+        -7.190784782396128,
+        -6.013431121303125
+      ]
+    },
+    {
+      "agent": "thank you for your time have a good day",
+      "customer": "thanks i appreciate it",
+      "m1": [
+        -8.045095270616212,
+        -8.48329740026182,
+        -7.145308215617481,
+        -8.34304120146661,
+        -7.960930078470731,
+        -8.23920525422689
+      ]
+    },
+    {
+      "agent": "apne registered mobile ke last four digits woh bata dijiye",
+      "customer": "haan boliye",
+      "m1": [
+        -7.726674532263545,
+        -8.18239383729373,
+        -9.765044461790394,
+        -8.626955454700315,
+        -8.290943197184701,
+        -8.253517582032387
+      ]
+    },
+    {
+      "agent": "asuvidha ke liye yaani khed hai.",
+      "customer": "bahut kharab service hai aapki",
+      "m1": [
+        -5.6433598112787955,
+        -8.894970804298318,
+        -8.97715827251263,
+        -8.916072124136168,
+        -7.303388523012947,
+        -7.796454997646697
+      ]
+    },
+    {
+      "agent": "aapke personal loan ka interest rate 19.5 percent hai.",
+      "customer": "loan par kitna interest lag raha hai",
+      "m1": [
+        -6.242976067501859,
+        -3.7523058973703716,
+        -6.021229841151954,
+        -8.580208975144036,
+        -6.867441855159683,
+        -7.171377063547656
+      ]
+    },
+    {
+      "agent": "main ticket raise kar deti hoon, hamare officer call back karenge.",
+      "customer": "maine yeh loan liya hi nahi",
+      "m1": [
+        -4.082565707574923,
+        -4.267023392254095,
+        -5.5466045595137174,
+        -5.552621437317445,
+        -7.086951543821971,
+        -5.979066278514556
+      ]
+    },
+    {
+      "agent": "security check ke liye aapki date of birth chahiye.",
+      "customer": "haan boliye",
+      "m1": [
+        -7.750047188498704,
+        -9.540571008137032,
+        -7.789912910246741,
+        -8.847134821811052,
+        -9.539018077928525,
+        -10.183535542919621
+      ]
+    },
+    {
+      "agent": "good evening, kya meri baat arjun se ho rahi hai? main lakshya credit se pooja. this call is recorded for quality and training purposes.",
+      "customer": "",
+      "m1": [
+        -7.269340150860031,
+        -7.61393848491127,
+        -7.039067249904491,
+        -6.459452772708968,
+        -7.569743114166144,
+        -7.6402101363767105
+      ]
+    },
+    {
+      "agent": "good evening, kya meri baat naveen se ho rahi hai? main navya finserv se meera. yeh baatcheet record ki ja rahi hai.",
+      "customer": "",
+      "m1": [
+        -7.699211226800043,
+        -10.27490568979544,
+        -6.233039434152181,
+        -5.999574466798059,
+        -7.339804486283429,
+        -7.324733650894782
+      ]
+    },
+    {
+      "agent": "thank you, vikram, you are verified. aapke loan ki kisht ₹33,450 abhi tak jama nahi hui hai. i am waiving the late fee of 1,000 for you.",
+      "customer": "janam tithi 12th august 1962",
+      "m1": [
+        -4.428629483973143,
+        -6.412512678345891,
+        -2.2726528229036527,
+        -5.673924766314249,
+        -6.634102901416221,
+        -5.56470983304315
+      ]
+    },
+    {
+      "agent": "pranam lakshya credit se priya bol rahi hoon",
+      "customer": "",
+      "m1": [
+        -7.141249351112625,
+        -9.337487244437451,
+        -8.64576324677118,
+        -9.146338484553386,
+        -8.69388991999425,
+        -7.6015782271534595
+      ]
+    },
+    {
+      "agent": "namaste, fincorp seva kendra mein aapka swagat hai.",
+      "customer": "",
+      "m1": [
+        -7.34754792588202,
+        -6.307049491872595,
+        -7.757741034577416,
+        -8.00462943458892,
+        -6.589260888375005,
+        -7.5758056959978575
+      ]
+    },
+    {
+      "agent": "the outstanding amount on your loan is thirty seven thousand nine hundred sixty two rupees. by when will you be able to pay?",
+      "customer": "oh, i forgot about that.",
+      "m1": [
+        -3.7508538403346936,
+        -2.1368961495240937,
+        -2.610770632355785,
+        -2.663682830376266,
+        -3.1669521573956674,
+        5.622143929497588
+      ]
+    },
+    {
+      "agent": "dhanyavaad, aap verified hain. aapki ₹3,786 ki emi chhabbis september ko due thi, abhi tak pending hai.",
+      "customer": "haan, twenty second april nineteen sixty four",
+      "m1": [
+        -4.555605372998053,
+        -4.601241288362168,
+        -2.9318371873848106,
+        -4.140257374203169,
+        -7.014937992091611,
+        -7.71789405138573
+      ]
+    },
+    {
+      "agent": "namaste ji mera naam kavya hai main udaan capital se hoon",
+      "customer": "",
+      "m1": [
+        -8.261637418820651,
+        -7.7429642402881615,
+        -7.50888704376408,
+        -8.210024458858328,
+        -9.007332842565745,
+        -7.366243773727362
+      ]
+    }
+  ],
+  "m2": [
+    {
+      "agent": "hello am i speaking with rohan i am am pooja from lakshya credit",
+      "customer": "",
+      "m2": [
+        -3.944222024134007,
+        -4.125074374056631,
+        -4.107298865527339,
+        -2.76381094368666,
+        -6.236275290435055,
+        -6.977433569558836
+      ]
+    },
+    {
+      "agent": "shikayat ke liye hamare grievance officer officer ko 1800 000 4411 par phone karein. samay dene dekhiye ke liye shukriya ji.",
+      "customer": "ji agle hafte ko jama kar dunga",
+      "m2": [
+        -2.1906096982240553,
+        -2.8285273426447857,
+        -5.081640158536835,
+        -3.5974565051953995,
+        -6.097619840027358,
+        -4.338689160529143
+      ]
+    },
+    {
+      "agent": "apne registered number ke aakhri chaar ank bataiye.",
+      "customer": "ji haan kahiye",
+      "m2": [
+        -4.616295672485824,
+        -3.6927982035208213,
+        -3.669743780406861,
+        -4.695574895282921,
+        -7.4901965809386954,
+        -5.253448403272777
+      ]
+    },
+    {
+      "agent": "shikayat ke liye hamare grievance officer ko 1800 000 4411 par phone karein samay dene ke liye shukriya ji",
+      "customer": "main kal tak payment kar dunga",
+      "m2": [
+        -3.52713691920632,
+        -2.238843675170385,
+        -4.772832252440093,
+        -4.11053431106167,
+        -5.211632479999177,
+        -3.41585681463557
+      ]
+    },
+    {
+      "agent": "accha ji, maine tareekh darj kar li hai. shikayat ke liye hamare grievance officer ko 1800 000 4411 par phone karein. samay dene ke liye shukriya ji.",
+      "customer": "ji parso ko jama kar dunga",
+      "m2": [
+        -2.338823331782626,
+        -1.5685061529653765,
+        -5.114620695618951,
+        -3.3665217468647883,
+        -5.770215522364448,
+        -5.849336534629343
+      ]
+    },
+    {
+      "agent": "theek hai maine note kar liya hai hai kisi bhi shikayat ke liye hamari helpline 1800 000 4411 par call karein thank you ji have a nice day",
+      "customer": "main month end tak payment kar dunga",
+      "m2": [
+        -4.773165382868111,
+        -2.876168174387435,
+        -4.101666863772536,
+        -6.850959842680917,
+        -2.4188394151433,
+        -3.9027262739644164
+      ]
+    },
+    {
+      "agent": "thank you for your time have a good day",
+      "customer": "thanks i appreciate it",
+      "m2": [
+        -4.104172362846276,
+        -6.354953533176075,
+        -3.170907400803311,
+        -4.4197211872246855,
+        -4.834782176154787,
+        -4.323404901584076
+      ]
+    },
+    {
+      "agent": "apne registered mobile ke last four digits woh bata dijiye",
+      "customer": "haan boliye",
+      "m2": [
+        -4.782132310350431,
+        -6.415428727545298,
+        -3.2141167501194396,
+        -5.943314776582451,
+        -6.727462314508204,
+        -5.374833234787105
+      ]
+    },
+    {
+      "agent": "asuvidha ke liye yaani khed hai.",
+      "customer": "bahut kharab service hai aapki",
+      "m2": [
+        -2.3771189739412018,
+        -2.5874597732214384,
+        -5.85162350036247,
+        -0.06378038832834854,
+        -4.904236250918736,
+        -2.5023851169645424
+      ]
+    },
+    {
+      "agent": "aapke personal loan ka interest rate 19.5 percent hai.",
+      "customer": "loan par kitna interest lag raha hai",
+      "m2": [
+        -3.495426477021689,
+        -1.5833307723070424,
+        -3.629855011092109,
+        -5.1106986981253915,
+        -2.6570927488294576,
+        -1.9909497091992572
+      ]
+    },
+    {
+      "agent": "main ticket raise kar deti hoon, hamare officer call back karenge.",
+      "customer": "maine yeh loan liya hi nahi",
+      "m2": [
+        0.2420072772358406,
+        -2.1079483734114444,
+        -1.693286323042031,
+        -1.7536180816534879,
+        -5.840831683689348,
+        -4.033037632579246
+      ]
+    },
+    {
+      "agent": "security check ke liye aapki date of birth chahiye.",
+      "customer": "haan boliye",
+      "m2": [
+        -3.665911315558634,
+        -4.097170897815031,
+        -4.0775837823129475,
+        -2.171387898092914,
+        -5.504235628469921,
+        -6.239908739469203
+      ]
+    },
+    {
+      "agent": "good evening, kya meri baat arjun se ho rahi hai? main lakshya credit se pooja. this call is recorded for quality and training purposes.",
+      "customer": "",
+      "m2": [
+        -4.7370882714082025,
+        -3.4495923798001753,
+        -5.286958659101631,
+        -4.489800712582746,
+        -5.663988238528183,
+        -4.0544951039148955
+      ]
+    },
+    {
+      "agent": "good evening, kya meri baat naveen se ho rahi hai? main navya finserv se meera. yeh baatcheet record ki ja rahi hai.",
+      "customer": "",
+      "m2": [
+        -4.131578908746876,
+        -6.310485256237021,
+        -3.4497220923497633,
+        -5.23039234812424,
+        -5.075780894590176,
+        -4.070196839514054
+      ]
+    },
+    {
+      "agent": "thank you, vikram, you are verified. aapke loan ki kisht ₹33,450 abhi tak jama nahi hui hai. i am waiving the late fee of 1,000 for you.",
+      "customer": "janam tithi 12th august 1962",
+      "m2": [
+        -2.76029837632246,
+        -0.9223804110059177,
+        1.2426055262313662,
+        -1.9405746216491488,
+        -5.291649312558567,
+        -2.2773693583710326
+      ]
+    },
+    {
+      "agent": "pranam lakshya credit se priya bol rahi hoon",
+      "customer": "",
+      "m2": [
+        -4.637840463486601,
+        -6.426089981669348,
+        -5.259788850965967,
+        -4.331939831803355,
+        -4.169150840493026,
+        -3.851214968171763
+      ]
+    },
+    {
+      "agent": "namaste, fincorp seva kendra mein aapka swagat hai.",
+      "customer": "",
+      "m2": [
+        -5.997464536136782,
+        -5.200470023263749,
+        -6.55581189501059,
+        -5.678854992953051,
+        -5.073799121262072,
+        -3.2113638826692856
+      ]
+    },
+    {
+      "agent": "the outstanding amount on your loan is thirty seven thousand nine hundred sixty two rupees. by when will you be able to pay?",
+      "customer": "oh, i forgot about that.",
+      "m2": [
+        -2.3494430531320463,
+        -0.1845250524547346,
+        -2.4226973215152827,
+        -3.4889980489790133,
+        -5.525086265662418,
+        5.10104528186934
+      ]
+    },
+    {
+      "agent": "dhanyavaad, aap verified hain. aapki ₹3,786 ki emi chhabbis september ko due thi, abhi tak pending hai.",
+      "customer": "haan, twenty second april nineteen sixty four",
+      "m2": [
+        -1.7318612926007217,
+        0.19169434866465718,
+        -1.1959479720545403,
+        -1.4035465067916735,
+        -6.48033971091325,
+        -5.2178899158972865
+      ]
+    },
+    {
+      "agent": "namaste ji mera naam kavya hai main udaan capital se hoon",
+      "customer": "",
+      "m2": [
+        -3.9649370468981617,
+        -4.233670589738978,
+        -3.9025734736655178,
+        -3.326143418431122,
+        -5.426606851514326,
+        -3.891879579627341
+      ]
+    }
+  ]
+}

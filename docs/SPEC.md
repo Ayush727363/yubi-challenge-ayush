@@ -446,6 +446,14 @@ is dropped, and a turn is split only between two pieces.
   clean calls ⇒ ≤ 2,000 reviews/day at 100k) and `block_threshold` at precision ≥ 0.95 on dev.
 - Time-box: if M2 isn't ready by the Phase 7 deadline, ship M0+M1.
 
+Implemented (S8): features in `semantic/features.py` (blake2b, 2^18 buckets, char 2–5 n-grams per word, agent and
+customer prefixed), M1 in `semantic/linear.py`, M2 in `semantic/encoder.py` (MiniLM rev 1110a24, dynamic INT8, 128 tokens
+max), isotonic calibration in `semantic/calibrate.py`, loading with sha256 checks in `semantic/classifier.py`, training in
+`training/train_semantic.py` (`make train`). Selection: best dev macro-F1 among candidates within 15 ms p99 per turn on dev;
+every candidate includes the vocabulary. Shipped: vocabulary + M1 (training run 20261205T071309Z). Thresholds: review =
+lowest with ≤ 2 % of clean dev calls flagged (capped at the weak vocabulary score 0.6); block = lowest above 0.6 with
+pooled dev precision ≥ 0.95. Ablation and reliability bins: `models/semantic_v1/ablation.json`, copied into the report.
+
 ## 12. Evaluation & report (`callguard eval`, part of `make run`)
 
 Report (`reports/report.json`, `reports/report.md`, rich terminal scorecard) must contain:
@@ -481,6 +489,10 @@ version. Every stage has a time budget that the report checks. `make run INPUT=F
 Append-only SQLite (WAL): `(seq, ts, call_id, verdict_json_masked, prev_hash, hash)`. `ledger verify`
 recomputes the chain. Hourly "anchor" = Merkle root of the hour's hashes printed in report (describe
 external anchoring as the 10× / production story).
+
+Implemented (S9): `engine/batch.py` (spawn pool, shard = blake2b(call_id) mod workers, output in input order),
+`bench/streaming.py` (asyncio, decision latency includes waiting for the event loop), `bench/suite.py` (`make bench`),
+`ledger/` (`callguard ledger verify [--entries N --head H]`; without the anchor a cut-off tail cannot be noticed).
 
 ## 15. API & Compliance Console
 Endpoints: `POST /v1/audit` (CallRecord or plain text) → AuditResult; `POST /v1/guard`

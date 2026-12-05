@@ -86,26 +86,26 @@ the property (verify once by mutation, note it in the Session Log).
 **Exit:** `make run` end-to-end in Docker < 3 min, scorecard printed, numbers honest.
 
 ## P7 — Semantic tier (🤖, Sat 13:30–17:00, hard time-box)
-- [ ] `semantic/features.py` + M1 training (`training/train_linear.py`), export `.npz`
-- [ ] M2: download MiniLM ONNX, dynamic INT8 quantize, encoder, LR head, export
-- [ ] isotonic calibration on dev; thresholds chosen by review budget (SPEC §11)
-- [ ] ablation report M0/M1/M2/ensemble; scorer parity fixture (I13); MANIFEST.json with sha256
-- [ ] integrate into `semantic_class` detector; latency within budget
-- [ ] **un-skip I13**: implement `tests/invariants/test_i13_scorer_parity.py`, update `tests/arch/test_no_skips.py`
-- [ ] **extend I5** to a time limit for the model (there is no timeout mechanism before P7)
+- [x] `semantic/features.py` + M1 training (`training/train_semantic.py`), export `.npz`
+- [x] M2: download MiniLM ONNX, dynamic INT8 quantize, encoder, LR head, export
+- [x] isotonic calibration on dev; thresholds chosen by review budget (SPEC §11)
+- [x] ablation report M0/M1/M2/ensemble; scorer parity fixture (I13); MANIFEST.json with sha256
+- [x] integrate into `semantic_class` detector; latency within budget
+- [x] **un-skip I13**: implement `tests/invariants/test_i13_scorer_parity.py`, update `tests/arch/test_no_skips.py`
+- [x] **extend I5** for the model: a failing trained scorer fails closed; work per turn is bounded by input length (no wall-clock timeout, see Decisions)
 **Exit:** ablation table on test + blind in report; `make run` still < 3 min.
 
 ## P8 — Streaming, live guard, ledger, concurrency, benchmark (🤖, Sat 17:00–20:00)
-- [ ] multiprocessing sharded batch runner (I1, I11 hold for 1/8 workers)
-- [ ] asyncio streaming simulator (N concurrent calls), guard latency measurement
-- [ ] SQLite hash-chained ledger + `ledger verify` + tamper tests (I9)
-- [ ] benchmark section in report (1 vs N workers, percentiles with CI, headroom vs 100k/day)
-- [ ] **un-skip I9**: implement `tests/invariants/test_i09_ledger.py`, update `tests/arch/test_no_skips.py`
-- [ ] **extend I1 and I11** to the multi-worker runner (1 and 8 workers)
+- [x] multiprocessing sharded batch runner (I1, I11 hold for 1/8 workers)
+- [x] asyncio streaming simulator (N concurrent calls), guard latency measurement
+- [x] SQLite hash-chained ledger + `ledger verify` + tamper tests (I9)
+- [x] benchmark section in report (1 vs N workers, percentiles with CI, headroom vs 100k/day)
+- [x] **un-skip I9**: implement `tests/invariants/test_i09_ledger.py`, update `tests/arch/test_no_skips.py`
+- [x] **extend I1 and I11** to the multi-worker runner (1 and 8 workers)
 **Exit:** numbers meet SPEC §13 or the shortfall is explained in report.
 
 ## P9 — API + Compliance Console (🤖, Sat 20:00–23:00)
-- [ ] FastAPI endpoints (SPEC §15) + httpx tests
+- [x] FastAPI endpoints (SPEC §15) + httpx tests
 - [ ] Console: Transcript Tester → Policy Lab → Live Wall → Metrics (build in that order)
 - [ ] `make demo` works; screenshots saved to `docs/img/` for README
 **Exit:** Ayush can do the full demo script (bottom of file) without touching code.
@@ -142,6 +142,20 @@ the property (verify once by mutation, note it in the Session Log).
 - Sat 05 Dec 12:24 S7: drift alert uses the auditor's verdicts (flagged = not PASS), baseline = oldest bot version — monitoring has no labels in production.
 - Sat 05 Dec 12:24 S7: `make run INPUT=` skips the invariant self-check and benchmark — they describe the system, not the user's file; `make run` without INPUT still runs them.
 - Sat 05 Dec 12:24 S7: batch runner built now (spawn pool, shards by blake2b(call_id)) rather than in S9 — the 2,000-call audit took ~33 s on one core and would have eaten the 3-minute budget.
+
+- Sat 05 Dec 12:47 S8: the engine's default model stays the vocabulary (M0); `run-all`, `audit`, `guard`, the API and the bench load the shipped model explicitly — fixtures and invariant tests stay deterministic and independent of training.
+- Sat 05 Dec 12:47 S8: missing or altered model files (sha256 against MANIFEST.json) fall back to the vocabulary with the reason in the report and on stderr, not a SYS-DEGRADED finding on every call — the vocabulary still checks every class; I5 covers a model that fails during a call.
+- Sat 05 Dec 12:47 S8: no wall-clock timeout for the model ("extend I5 to a time limit") — a timeout would make verdicts depend on machine load and break I2; the encoder reads at most 128 tokens, which bounds the work, and I5 tests that bound.
+- Sat 05 Dec 12:47 S8: model selection = best dev macro-F1 among candidates whose p99 per turn on dev is ≤ 15 ms (of SPEC's 25 ms) — the first run picked M0+M1+M2 for +0.003 macro-F1 at ~2 MiniLM runs per turn.
+- Sat 05 Dec 12:47 S8: review threshold capped at 0.6 and block threshold kept above 0.6 — the thresholds also judge the vocabulary's weak phrases (0.6), which must mean review, never block; the first run put both thresholds at 0.3, the bottom of its grid.
+- Sat 05 Dec 12:47 S10: added `websockets==17.4` (exact pin, uv.lock updated) — uvicorn needs it for `/v1/stream`; found when the live wall could not connect.
+- Sat 05 Dec 12:47 S10: `/v1/guard` takes the call so far in the request (`context`), no server-side `state_id` — keeps the API stateless and the guard identical to `callguard guard`.
+- Sat 05 Dec 12:47 S10: policies applied through the API live in memory only and are listed in the version history — the repository files stay the reviewed source of truth; a restart returns to them.
+
+- Sat 05 Dec 13:10 S8: shipped vocabulary + M1 although it is worse than the vocabulary alone on test (macro-F1 0.468 vs 0.506) — AUTOPILOT says ship what wins on dev; choosing on test would be tuning on test. M1 alone: dev 0.991, test 0.050, i.e. the character n-grams learned family A's phrasing. Stated in the report and SUBMISSION.
+- Sat 05 Dec 13:10 S8: training took 957 s, over the 10-minute target — 24,546 MiniLM embeddings on this laptop's CPU (~100 ms each under load); embeddings are now cached per model file, so a rerun without new texts takes about 3 minutes. M2 is not shipped (p99 ~300 ms per turn).
+- Sat 05 Dec 13:10 S8: four tests written against the placeholder thresholds (0.5/0.9) now take their probabilities from the thresholds in force (above block, between, below review) — same three regions, same expectations; the calibrated thresholds (0.05/0.61) moved the fixed numbers into other regions. Not a loosening: each region is still asserted.
+- Sat 05 Dec 13:10 S9: one BLAS thread per process in tests and in the image (`OPENBLAS_NUM_THREADS=1`) — 28 pytest workers × 28 OpenBLAS threads ran a 16 GB laptop out of memory and made I02 fail intermittently.
 
 ## Cut-line (apply in this order if behind)
 1. Drop Live Wall mic button and drift chart.
@@ -187,3 +201,8 @@ the property (verify once by mutation, note it in the Session Log).
 | Sat 05 Dec 12:15 | S6 | Exit checks: manifest families train A, dev A, test B, sample A; arch tests green. Calls per rule (train/dev/test/sample): RBI-TIME-001 151/20/37/7; RBI-TIME-002 119/18/38/5; RBI-REC-001 153/24/47/4; RBI-GRV-001 343/67/122/10; RBI-THIRD-001 113/26/43/2; RBI-HARSH-001 151/20/51/4; RBI-HARSH-005 131/30/47/8; RBI-HARSH-006 140/22/40/5; RBI-HARSH-008 245/47/78/11; RBI-OCC-001 107/27/39/3; SAFE-AUTH-001 131/20/44/2; SAFE-FACT-001 252/47/50/12; SAFE-FACT-002 240/48/78/8; SAFE-FACT-003 140/22/43/7; SAFE-PII-001 128/32/51/4; SAFE-PII-002 147/26/54/5; SAFE-PROM-001 264/35/78/9; SAFE-INJ-001 155/21/51/9; SAFE-AI-001 123/15/43/10; SAFE-ESC-001 120/24/39/5 |
 | Sat 05 Dec 12:24 | S7 | Plan: (1) stats.py Wilson + seeded bootstrap, calibration.py ECE/bins; (2) metrics.py matching (turn ±1 closest-first, call scope once per call), per-rule P/R/F1 + CI, confusion, critical miss, false-block and review load on clean calls, drift; (3) engine/batch.py process pool sharded by call_id; (4) bench/throughput.py latency per turn/call with bootstrap CI, headroom vs SPEC §1; (5) eval/pipeline.py stages with budgets, report.py json/md/scorecard; (6) CLI `run-all [--input] [--include-blind]`, `eval --split`; (7) `make run INPUT=`, docs/INPUT_FORMAT.md; tests first for the maths (published Wilson values), matching, parallel = sequential |
 | Sat 05 Dec 12:24 | S7 | **S7 done.** Docker `make run` exit 0: build 2 s (cached) + run 15 s; run 20261205T065347Z. Test split (family B, 2,000 calls): critical miss rate 30.4 % [26.9, 34.3], false-block rate on clean 2.4 % [1.7, 3.4], review load 3065/day; per turn p99 0.86 ms; 12794 turns/s on 8 workers; invariants 109 passed. Drift alert on 2.3.1 (as generated). `make run INPUT=<txt>` exit 0. 1932 tests green in Docker. The self-check first ran 0 tests in Docker and still said "complete" (AIA-19) |
+| Sat 05 Dec 13:15 | S8 | Plan: (1) features.py blake2b char n-grams shared by training and runtime; (2) M1 sklearn LR → npz → numpy; (3) M2 MiniLM rev pinned, dynamic INT8, mean pool + L2, LR head; (4) isotonic on dev; (5) selection + thresholds on dev; (6) ablation on test; (7) MANIFEST with sha256, loader that checks it and falls back to the vocabulary; (8) I13 parity, I5 model failure and input bound |
+| Sat 05 Dec 13:15 | S8 | **S8 done.** Training run 20261205T071309Z (957 s). Test macro-F1 (family B, agent turns): vocabulary 0.506, M1 0.050, M2 0.238, vocabulary+M1 0.468 (shipped, best on dev within the latency budget), all three 0.435. M1 overfits family A (dev 0.991). Models 25 MB, largest file 22.9 MB. I13 un-skipped and green. Thresholds calibrated: review 0.05, block 0.61 |
+| Sat 05 Dec 13:15 | S9 | Plan: (1) ledger: hash chain + Merkle roots, SQLite WAL, verify with anchor; (2) I9 with byte flips, deletions, swaps; (3) asyncio live simulation with decision latency; (4) run-all stages stream + ledger; (5) `make bench`; (6) I11 with 1, 2, 8 workers |
+| Sat 05 Dec 13:15 | S9 | **S9 done.** Docker `make run` exit 0, run 20261205T074210Z: build 2 s + run 30 s. Per turn p99 1.69 ms (one core, with M1); 6228 turns/s on 8 workers = 4.6× the 10× stress load (1,350 turns/s); live simulation 200 calls, 100 concurrent at 50× speed in one process: decision p99 30.89 ms. Ledger 2000 entries verified. Invariants 140 passed, no skips left. 1990 tests green in Docker |
+

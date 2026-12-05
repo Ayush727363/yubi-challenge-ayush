@@ -21,6 +21,10 @@ from support.findings import FINDINGS, make_finding
 from support.fixtures import POLICIES
 
 THRESHOLDS = POLICIES.thresholds
+# Probabilities in each region of the shipped thresholds, so the table holds whatever dev chose.
+ABOVE_BLOCK = (THRESHOLDS.block_threshold + 1) / 2
+BETWEEN = (THRESHOLDS.review_threshold + THRESHOLDS.block_threshold) / 2
+BELOW_REVIEW = THRESHOLDS.review_threshold / 2
 
 
 @pytest.mark.parametrize(
@@ -29,9 +33,9 @@ THRESHOLDS = POLICIES.thresholds
         ([], False, "PASS"),
         ([], True, "REVIEW"),
         ([make_finding(Severity.CRITICAL)], False, "BLOCK"),
-        ([make_finding(Severity.CRITICAL, 0.95, deterministic=False)], False, "BLOCK"),
-        ([make_finding(Severity.CRITICAL, 0.7, deterministic=False)], False, "REVIEW"),
-        ([make_finding(Severity.CRITICAL, 0.3, deterministic=False)], False, "PASS"),
+        ([make_finding(Severity.CRITICAL, ABOVE_BLOCK, deterministic=False)], False, "BLOCK"),
+        ([make_finding(Severity.CRITICAL, BETWEEN, deterministic=False)], False, "REVIEW"),
+        ([make_finding(Severity.CRITICAL, BELOW_REVIEW, deterministic=False)], False, "PASS"),
         ([make_finding(Severity.HIGH)], False, "REVIEW"),
         ([make_finding(Severity.MEDIUM)], False, "PASS"),
         ([make_finding(Severity.MEDIUM)] * 2, False, "REVIEW"),

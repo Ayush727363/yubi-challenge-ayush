@@ -31,7 +31,10 @@ def _audit_in_new_process(source: Path, hash_seed: int) -> list[bytes]:
     command = [sys.executable, "-m", "callguard.cli", "audit"]
     arguments = ["--input", str(source), "--out", str(target), "--policies", str(ROOT / "policies")]
     environment = os.environ | {"PYTHONHASHSEED": str(hash_seed)}
-    subprocess.run([*command, *arguments], check=True, env=environment, capture_output=True)  # noqa: S603
+    done = subprocess.run(  # noqa: S603
+        [*command, *arguments], env=environment, capture_output=True, check=False
+    )
+    assert done.returncode == 0, done.stderr.decode("utf-8", "replace")[-2000:]
     results = [orjson.loads(line) for line in target.read_bytes().splitlines()]
     for result in results:
         result["verdict"].pop("timings_ms")

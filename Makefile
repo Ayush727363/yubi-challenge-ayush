@@ -42,11 +42,20 @@ lint:
 timed-clean-run:
 	@$(BASH_RUN) scripts/timed_clean_run.sh
 
+# Compliance Console on http://localhost:8000 (Ctrl+C stops it). The container publishes one port.
 demo:
-	@echo "make demo: not implemented until phase P9" >&2; exit 1
+	docker build -t callguard .
+	docker rm -f cg-demo >/dev/null 2>&1 || true
+	docker run --rm --name cg-demo -p 8000:8000 callguard uvicorn callguard.api.app:main_app --factory --host 0.0.0.0 --port 8000
 
+# Longer benchmark inside the image (offline): 1 vs N workers, latency, live simulation.
 bench:
-	@echo "make bench: not implemented until phase P8" >&2; exit 1
+	docker build -t callguard .
+	docker rm -f cg-bench >/dev/null 2>&1 || true
+	docker run --name cg-bench --network none callguard callguard bench --out reports/bench.json
+	docker cp cg-bench:/app/reports/bench.json reports/bench.json
+	docker rm -f cg-bench >/dev/null
 
+# Offline: needs the training dependency group and, once, the network for MiniLM.
 train:
-	@echo "make train: not implemented until phase P7" >&2; exit 1
+	uv run --group training python training/train_semantic.py

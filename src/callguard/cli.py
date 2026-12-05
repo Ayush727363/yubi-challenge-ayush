@@ -11,6 +11,7 @@ import orjson
 import typer
 from rich.console import Console
 
+from callguard.bench import suite
 from callguard.engine.files import audit_file
 from callguard.engine.guard import check_proposed_utterance
 from callguard.engine.streaming import StreamingAuditor
@@ -19,12 +20,16 @@ from callguard.eval.report import markdown, render_scorecard, write_report
 from callguard.generator.archetypes import SeedError, load_seeds
 from callguard.generator.build import SPLITS, make_split, manifest
 from callguard.io import load
+from callguard.ledger.store import Ledger
 from callguard.policy.loader import PolicyError, PolicySet, load_policies
 from callguard.schema import CallRecord, GuardAction, RejectRecord, VerdictLevel
+from callguard.semantic.classifier import MODELS_DIR, ClassifierModel, load_model
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 io_app = typer.Typer(no_args_is_help=True, help="Inspect input files.")
 app.add_typer(io_app, name="io")
+ledger_app = typer.Typer(no_args_is_help=True, help="Check the audit ledger.")
+app.add_typer(ledger_app, name="ledger")
 
 
 @app.callback()
@@ -61,6 +66,7 @@ def run_all(
         include_blind=include_blind,
         workers=workers,
         run_invariants=invariants,
+        ledger=reports_dir / "ledger.db",
     )
     json_path, md_path = write_report(report, reports_dir)
     render_scorecard(report, Console())
@@ -96,6 +102,45 @@ def evaluate_split(
         out.write_bytes(orjson.dumps(runner.report, option=orjson.OPT_INDENT_2))
     else:
         out.write_text(markdown(runner.report), encoding="utf-8", newline="\n")
+    typer.echo(f"Wrote {out.as_posix()}")
+
+
+@ledger_app.command("verify")
+def ledger_verify(
+    db: Annotated[Path, typer.Option(help="Ledger file.")] = Path("reports/ledger.db"),
+    entries: Annotated[int | None, typer.Option(help="Anchor: expected number of entries.")] = None,
+    head: Annotated[str | None, typer.Option(help="Anchor: expected head hash.")] = None,
+) -> None:
+    """Recompute the hash chain. Exits 1 if anything was changed, deleted or reordered.
+
+    Without an anchor a cut-off end cannot be noticed; pass --entries and --head from the report.
+    """
+    if not db.exists():
+        typer.echo(f"No ledger at {db.as_posix()}", err=True)
+        raise typer.Exit(2)
+    anchor = (entries, head) if entries is not None and head is not None else None
+    with Ledger(db) as store:
+        check = store.verify(anchor)
+    where = f" at entry {check.at_seq}" if check.at_seq else ""
+    status = "OK" if check.ok else f"TAMPERED: {check.problem}{where}"
+    typer.echo(f"{status}  entries {check.entries}  head {check.head}")
+    if not check.ok:
+        raise typer.Exit(1)
+
+
+@app.command("bench")
+def bench(
+    out: Annotated[Path, typer.Option(help="JSON file for the results.")] = Path(
+        "reports/bench.json"
+    ),
+    calls: Annotated[int, typer.Option(help="Calls of the test split to use.")] = 2000,
+) -> None:
+    """Longer benchmark: 1 and N workers, latency per turn, live simulation at several loads."""
+    report = suite.benchmark(calls)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(orjson.dumps(report, option=orjson.OPT_INDENT_2))
+    for line in suite.bench_lines(report):
+        typer.echo(line)
     typer.echo(f"Wrote {out.as_posix()}")
 
 
@@ -136,6 +181,9 @@ def io_validate(
 
 
 PoliciesOption = Annotated[Path, typer.Option(help="Directory with the policy files.")]
+ModelsOption = Annotated[
+    Path, typer.Option(help="Semantic models; the vocabulary alone if missing or altered.")
+]
 
 
 @app.command("audit")
@@ -143,6 +191,7 @@ def audit(
     input_file: Annotated[Path, typer.Option("--input", help="JSONL file or plain-text call.")],
     out: Annotated[Path, typer.Option(help="JSONL file that receives one result per record.")],
     policies: PoliciesOption = Path("policies"),
+    models: ModelsOption = MODELS_DIR,
 ) -> None:
     """Audit every call in a file.
 
@@ -151,7 +200,7 @@ def audit(
     """
     policy = _load_policy(policies)
     try:
-        summary = audit_file(input_file, out, policy)
+        summary = audit_file(input_file, out, policy, _load_model(policy, models))
     except OSError as error:
         typer.echo(f"Cannot read or write the files: {type(error).__name__}", err=True)
         raise typer.Exit(2) from None
@@ -218,6 +267,7 @@ def guard(
     state: Annotated[Path, typer.Option(help="The call so far: one call as JSON or plain text.")],
     text: Annotated[str, typer.Option(help="What the agent is about to say.")],
     policies: PoliciesOption = Path("policies"),
+    models: ModelsOption = MODELS_DIR,
 ) -> None:
     """Decide whether the agent may say something next.
 
@@ -234,12 +284,19 @@ def guard(
         errors = [e for r in records if isinstance(r, RejectRecord) for e in r.errors]
         typer.echo(f"The state must hold one valid call. {'; '.join(errors)}".strip(), err=True)
         raise typer.Exit(2)
-    auditor = StreamingAuditor(records[0], policy)
+    auditor = StreamingAuditor(records[0], policy, model=_load_model(policy, models))
     for turn in records[0].turns:
         auditor.on_turn(turn)
     decision = check_proposed_utterance(auditor, text)
     typer.echo(orjson.dumps(decision.model_dump(mode="json"), option=orjson.OPT_INDENT_2).decode())
     raise typer.Exit(_GUARD_EXIT_CODES[decision.action])
+
+
+def _load_model(policy: PolicySet, directory: Path) -> ClassifierModel:
+    model = load_model(policy.lexicon, directory)
+    if model.degraded:
+        typer.echo(f"Semantic models not used ({model.degraded}); vocabulary only.", err=True)
+    return model
 
 
 def _load_policy(directory: Path) -> PolicySet:

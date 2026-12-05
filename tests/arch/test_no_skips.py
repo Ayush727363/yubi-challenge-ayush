@@ -5,7 +5,7 @@ from pathlib import Path
 
 TESTS = Path(__file__).resolve().parents[1]
 SWITCHED_OFF = re.compile(r"pytest\.(?:mark\.)?(?:skip|skipif|xfail|importorskip)\b")
-SCHEDULED = {"invariants/test_i09_ledger.py": "P8", "invariants/test_i13_scorer_parity.py": "P7"}
+SCHEDULED: dict[str, str] = {}
 
 
 def test_only_scheduled_placeholders_are_skipped() -> None:

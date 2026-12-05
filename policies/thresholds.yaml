@@ -1,9 +1,11 @@
 # Numbers of the verdict function (SPEC 5.2).
-# The two probabilities are placeholders until the classifier exists. In P7 they are chosen on the
-# dev split, never on test or blind data, and the status becomes "calibrated".
-status: provisional
-block_threshold: 0.9
-review_threshold: 0.5
+# The two probabilities were chosen on the dev split by training/train_semantic.py (see
+# models/semantic_v1/MANIFEST.json): review = lowest threshold that sends at most 2 % of clean dev calls
+# to review (0.05 is the bottom of the search grid), block = lowest above the vocabulary's weak score
+# (0.6) with pooled precision >= 0.95 on dev turns. Never chosen on test or blind data.
+status: calibrated
+block_threshold: 0.61
+review_threshold: 0.05
 medium_review_count: 2
 severity_weights:
   INFO: 0.0

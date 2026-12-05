@@ -13,6 +13,7 @@ from pathlib import Path
 from callguard.engine.auditor import audit_call
 from callguard.policy.loader import PolicySet, load_policies
 from callguard.schema import CallRecord, Verdict
+from callguard.semantic.classifier import load_model
 from callguard.semantic.model import SemanticModel
 
 # Below this many calls, starting processes costs more than it saves.
@@ -39,22 +40,22 @@ def audit_many(
     calls: Sequence[CallRecord],
     policies: Path,
     workers: int = 1,
-    model: SemanticModel | None = None,
+    models: Path | None = None,
 ) -> list[Verdict]:
     """Audit every call and return the verdicts in the order of ``calls``.
 
-    Worker processes load the policy from ``policies`` and the semantic model themselves (S8), so
-    only calls and verdicts cross process boundaries.
+    Every process loads the policy from ``policies`` and, if ``models`` is given, the semantic model
+    from there (else the vocabulary alone), so only calls and verdicts cross process boundaries.
     """
     workers = max(1, min(workers, len(calls) // MIN_CALLS_PER_WORKER))
     if workers == 1:
-        policy = load_policies(policies)
-        return [audit_call(call, policy, model=model) for call in calls]
+        _start_worker(policies, models)
+        return [verdict for _, verdict in _audit_shard(list(enumerate(calls)))]
     shards: list[list[tuple[int, CallRecord]]] = [[] for _ in range(workers)]
     for index, call in enumerate(calls):
         shards[shard_of(call.call_id, workers)].append((index, call))
     context = multiprocessing.get_context("spawn")
-    with context.Pool(workers, initializer=_start_worker, initargs=(policies,)) as pool:
+    with context.Pool(workers, initializer=_start_worker, initargs=(policies, models)) as pool:
         results = pool.map(_audit_shard, shards)
     verdicts: list[Verdict | None] = [None] * len(calls)
     for shard in results:
@@ -65,9 +66,10 @@ def audit_many(
     return [v for v in verdicts if v is not None]
 
 
-def _start_worker(policies: Path) -> None:
-    global _policy  # one policy per worker process, loaded once
+def _start_worker(policies: Path, models: Path | None) -> None:
+    global _policy, _model  # one policy and one model per worker process, loaded once
     _policy = load_policies(policies)
+    _model = load_model(_policy.lexicon, models) if models else None
 
 
 def _audit_shard(shard: list[tuple[int, CallRecord]]) -> list[tuple[int, Verdict]]:

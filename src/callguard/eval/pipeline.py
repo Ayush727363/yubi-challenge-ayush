@@ -4,6 +4,7 @@ Every stage is timed against a budget, so a slow stage shows up in the report in
 pushing `make run` over its three minutes.
 """
 
+import asyncio
 import os
 import platform
 import re
@@ -22,29 +23,38 @@ from typing import Any
 import orjson
 
 from callguard import __version__
+from callguard.bench.streaming import simulate
 from callguard.bench.throughput import headroom, measure_latency
 from callguard.engine.batch import audit_many, default_workers
 from callguard.eval.metrics import RuleInfo, drift, evaluate
 from callguard.generator.archetypes import load_seeds
 from callguard.generator.build import make_split
 from callguard.io import load
+from callguard.ledger.store import Ledger
 from callguard.policy.loader import SYSTEM_RULES, PolicySet, load_policies
 from callguard.schema import CallRecord, Verdict
+from callguard.semantic.classifier import MODELS_DIR, ClassifierModel, load_model
 
 # Seconds per stage on the reference laptop with room to spare; exceeding one is reported.
-BUDGET_S = {"generate": 20, "audit": 60, "evaluate": 10, "blind": 30, "invariants": 60, "bench": 20}
+BUDGET_S = {
+    **{"generate": 20, "audit": 60, "evaluate": 10, "blind": 30, "invariants": 60},
+    **{"bench": 30, "stream": 20, "ledger": 10},
+}
+STREAM_CALLS, STREAM_CONCURRENCY, STREAM_SPEED = 200, 100, 50.0
 BENCH_CALLS = 300
-LEXICON_MODEL_SHA = "lexicon"
 
 
 class Pipeline:
     """Collects the report while the stages run."""
 
-    def __init__(self, data: Path, policies: Path, workers: int | None) -> None:
-        """Remember where data and policies are; nothing is loaded yet."""
-        self.data, self.policies = data, policies
+    def __init__(
+        self, data: Path, policies: Path, workers: int | None, models: Path = MODELS_DIR
+    ) -> None:
+        """Load the policy and the semantic model that every stage uses."""
+        self.data, self.policies, self.models = data, policies, models
         self.workers = workers or default_workers()
         self.policy: PolicySet = load_policies(policies)
+        self.model = load_model(self.policy.lexicon, models)
         self.stages: dict[str, dict[str, Any]] = {}
         started = datetime.now(UTC)
         self.report: dict[str, Any] = {
@@ -52,7 +62,7 @@ class Pipeline:
             "run_id": started.strftime("%Y%m%dT%H%M%SZ"),
             "generated_at": started.isoformat(),
             "callguard_version": __version__,
-            "environment": environment(self.policy, data),
+            "environment": environment(self.policy, data, self.model),
             "stages": self.stages,
             "sections": {},
         }
@@ -83,7 +93,8 @@ class Pipeline:
     def audit(self, calls: list[CallRecord]) -> tuple[list[Verdict], float]:
         """Audit calls on the worker processes; return verdicts and wall seconds."""
         started = perf_counter()
-        verdicts = audit_many(calls, self.policies, self.workers)
+        models = None if self.model.degraded else self.models
+        verdicts = audit_many(calls, self.policies, self.workers, models)
         return verdicts, perf_counter() - started
 
 
@@ -94,6 +105,7 @@ def run_all(
     include_blind: bool = False,
     workers: int | None = None,
     run_invariants: bool = True,
+    ledger: Path | None = None,
 ) -> dict[str, Any]:
     """Run the pipeline and return the report. ``input_file`` audits that file instead of test."""
     pipeline = Pipeline(data, policies, workers)
@@ -116,13 +128,21 @@ def run_all(
             sections["detection"]["blind"] = evaluate_files(pipeline, blind_files(data))
     else:
         sections["detection"]["blind"] = {"skipped": "blind evaluation is off (--include-blind)"}
-    sections["semantic"] = {"skipped": "semantic models are added in S8; the lexicon (M0) is used"}
+    sections["semantic"] = semantic_section(pipeline)
     if run_invariants:
         with pipeline.stage("invariants"):
             sections["invariants"] = run_invariant_suite()
     with pipeline.stage("bench"):
         sections["performance"] = _bench(pipeline, calls, verdicts, seconds)
-    if not data_ok or sections.get("invariants", {}).get("failed"):
+    with pipeline.stage("stream"):
+        streamed = simulate(calls[:STREAM_CALLS], pipeline.policy, pipeline.model,
+                            STREAM_CONCURRENCY, STREAM_SPEED)  # fmt: skip
+        sections["performance"]["streaming"] = asyncio.run(streamed)
+    if ledger is not None:
+        with pipeline.stage("ledger"):
+            sections["ledger"] = write_ledger(ledger, verdicts)
+    ledger_ok = sections.get("ledger", {}).get("verified", True)
+    if not data_ok or not ledger_ok or sections.get("invariants", {}).get("failed"):
         pipeline.report["status"] = "failed"
     return pipeline.report
 
@@ -185,7 +205,7 @@ def _audit_input(pipeline: Pipeline, path: Path) -> dict[str, Any]:
 def _bench(
     pipeline: Pipeline, calls: list[CallRecord], verdicts: list[Verdict], seconds: float
 ) -> dict[str, Any]:
-    latency = measure_latency(calls[:BENCH_CALLS], pipeline.policy)
+    latency = measure_latency(calls[:BENCH_CALLS], pipeline.policy, pipeline.model)
     turns = sum(len(call.turns) for call in calls)
     parallel = turns / seconds if seconds else None
     return {
@@ -200,6 +220,45 @@ def _bench(
             "note": "wall clock of the audit stage, including starting the worker processes",
         },
         "headroom": headroom(parallel),
+    }
+
+
+def write_ledger(path: Path, verdicts: list[Verdict]) -> dict[str, Any]:
+    """Append the run's verdicts to a fresh ledger, verify it and return its anchors."""
+    for suffix in ("", "-wal", "-shm"):
+        path.with_name(path.name + suffix).unlink(missing_ok=True)
+    started = perf_counter()
+    with Ledger(path) as store:
+        head = store.append(verdicts)
+        appended = perf_counter() - started
+        check = store.verify((len(verdicts), head))
+        roots = store.hourly_roots()
+    return {
+        "file": path.name,
+        "entries": check.entries,
+        "head": check.head,
+        "verified": check.ok,
+        "problem": check.problem,
+        "hourly_merkle_roots": roots,
+        "appends_per_s": len(verdicts) / appended if appended else None,
+    }
+
+
+def semantic_section(pipeline: Pipeline) -> dict[str, Any]:
+    """Return the ablation of the shipped models, written by ``make train`` (see its run id)."""
+    try:
+        ablation = orjson.loads((pipeline.models / "ablation.json").read_bytes())
+        manifest = orjson.loads((pipeline.models / "MANIFEST.json").read_bytes())
+    except (OSError, orjson.JSONDecodeError) as error:
+        return {"skipped": f"no trained models ({type(error).__name__})"}
+    return {
+        "model_sha": pipeline.model.sha,
+        "degraded": pipeline.model.degraded,
+        "selected": manifest["selected"],
+        "selected_by": "macro-F1 on dev (family A), lexicon included in every candidate",
+        "thresholds": manifest["thresholds"],
+        "training_run_id": manifest["run_id"],
+        "ablation_test": ablation,
     }
 
 
@@ -228,7 +287,7 @@ def run_invariant_suite() -> dict[str, Any]:
     }
 
 
-def environment(policy: PolicySet, data: Path) -> dict[str, Any]:
+def environment(policy: PolicySet, data: Path, model: ClassifierModel) -> dict[str, Any]:
     """Describe the machine, versions and inputs of the run."""
     manifest_path = data / "manifest.json"
     manifest = orjson.loads(manifest_path.read_bytes()) if manifest_path.exists() else {}
@@ -243,7 +302,8 @@ def environment(policy: PolicySet, data: Path) -> dict[str, Any]:
         "numpy": _version("numpy"),
         "onnxruntime": _version("onnxruntime"),
         "policy_sha256": policy.sha256,
-        "model_sha": LEXICON_MODEL_SHA,
+        "model_sha": model.sha,
+        "model_degraded": model.degraded,
         "seed_files_sha256": manifest.get("seed_files_sha256"),
         "generator_seeds": "test:0 to test:1999 (random.Random per call)",
         "hypothesis_profile": os.environ.get("HYPOTHESIS_PROFILE", "default"),
