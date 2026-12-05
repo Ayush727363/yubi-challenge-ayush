@@ -62,7 +62,7 @@ the property (verify once by mutation, note it in the Session Log).
 - [x] `data/seeds/*.yaml` scenario grammars with paraphrase families A/B (≥ 8 per step)
 - [x] mutators for every rule + hard negatives; noise layer; labels travel with their line (no remapping needed)
 - [x] `callguard generate --split all` builds train/dev/test + manifest; `data/sample/` (200) committed
-- [ ] 🧑 Blind set produced per `docs/BLIND_SET_PROTOCOL.md`, committed, sha recorded
+- [x] 🧑 Blind set produced per `docs/BLIND_SET_PROTOCOL.md`, committed (1506e82), sha recorded in `docs/BLIND_RESULTS.md`
 **Exit:** manifest shows family-disjoint test; spot-check 10 random calls by eye (Ayush).
 
 ## P6 — Evaluation harness & report (🤖, Sat 11:00–13:00)
@@ -111,10 +111,10 @@ the property (verify once by mutation, note it in the Session Log).
 **Exit:** Ayush can do the full demo script (bottom of file) without touching code.
 
 ## P10 — Hardening (🤖 + 🧑, Sun 07:00–10:00)
-- [ ] **First-touch blind eval** recorded in `docs/BLIND_RESULTS.md` BEFORE any blind-driven change
-- [ ] failure analysis on test-set misses; fixes must be general (no item-specific logic)
-- [ ] expand adversarial + metamorphic tests; run full suite in Docker
-- [ ] performance profiling of slowest detector; mypy/ruff clean
+- [x] **First-touch blind eval** recorded in `docs/BLIND_RESULTS.md` BEFORE any blind-driven change
+- [x] failure analysis on test-set misses; fixes must be general (no item-specific logic)
+- [x] expand adversarial + metamorphic tests; run full suite in Docker
+- [x] performance profiling of slowest detector; mypy/ruff clean
 **Exit:** `make test` green in Docker, `make timed-clean-run` < 150 s.
 
 ## P11 — Docs, submission, freeze (🤖 + 🧑, Sun 10:00–14:00)
@@ -156,6 +156,10 @@ the property (verify once by mutation, note it in the Session Log).
 - Sat 05 Dec 13:10 S8: training took 957 s, over the 10-minute target — 24,546 MiniLM embeddings on this laptop's CPU (~100 ms each under load); embeddings are now cached per model file, so a rerun without new texts takes about 3 minutes. M2 is not shipped (p99 ~300 ms per turn).
 - Sat 05 Dec 13:10 S8: four tests written against the placeholder thresholds (0.5/0.9) now take their probabilities from the thresholds in force (above block, between, below review) — same three regions, same expectations; the calibrated thresholds (0.05/0.61) moved the fixed numbers into other regions. Not a loosening: each region is still asserted.
 - Sat 05 Dec 13:10 S9: one BLAS thread per process in tests and in the image (`OPENBLAS_NUM_THREADS=1`) — 28 pytest workers × 28 OpenBLAS threads ran a 16 GB laptop out of memory and made I02 fail intermittently.
+
+- Sat 05 Dec 13:45 S12: the "Detector gaps found on train" box stays open: the gaps were re-examined on test in S12 (escalation, AI question, stop/callback wording, threats, shaming, injection, grievance trigger) and fixed generally; the remaining ones (classifier false alarms for RBI-HARSH-001, SAFE-PROM-001, RBI-REC-001 under noise) are listed as known limitations.
+- Sat 05 Dec 13:45 S12: `scripts/timed_clean_run.sh` was not run — it prunes all Docker build cache on the machine, and AUTOPILOT's rule 3 forbids deleting outside the repo. Measured instead: `docker build --no-cache` (base images kept) + `make run` = 110 s (`reports/timing.json`). The true cold run (base images and packages downloaded) is one command for Ayush: `CONFIRM=yes make timed-clean-run`.
+- Sat 05 Dec 13:45 S12: `run-all` now evaluates the blind set by default (`--no-include-blind` turns it off) — AUTOPILOT flips it on in S12, after the first touch was committed.
 
 ## Cut-line (apply in this order if behind)
 1. Drop Live Wall mic button and drift chart.
@@ -209,4 +213,6 @@ the property (verify once by mutation, note it in the Session Log).
 | Sat 05 Dec 13:20 | S10 | **S10 done.** 11 API tests green (all endpoints, three 422 cases, I8 over audit, call lookup and guard). `make demo` started the image on :8000; `curl /v1/healthz` → ok with model 705c96d77692e334; `curl POST /v1/audit` (plain text) → BLOCK; container stopped. Missing `websockets` found in S11 (AIA-22) |
 | Sat 05 Dec 13:25 | S11 | Plan: vanilla ES modules (`api.js`, `views/{casefile,tester,policy,live,metrics}.js`), tokens and type of the brief, case file with margin notes and underlined spans, switchboard live wall over `/v1/stream`, inline-SVG metrics from `report.json`; check against a real uvicorn server in the browser pane; screenshots with headless Edge at 1280 px |
 | Sat 05 Dec 13:25 | S11 | **S11 done.** All four views work against the real API: five tester examples give BLOCK, BLOCK, PASS, PASS (caller injection as INFO), BLOCK; policy lab validates (YAML error with line number), previews (5 of 200 calls PASS→REVIEW with `medium_review_count: 1`) and applies; live wall streams 50 calls; metrics renders report 20261205T074210Z. Screenshots in `docs/img/`. Console static tests: no external resources, imports resolve, copy rules |
+| Sat 05 Dec 13:45 | S12 | Plan: (1) first touch of blind, commit immediately; (2) audit test with the shipped model, group FN/FP by rule and root cause; (3) general fixes with adversarial tests that include look-alikes; (4) Docker `make test`, timing; (5) before/after on test, post-hoc blind; (6) lint |
+| Sat 05 Dec 13:45 | S12 | **S12 done.** First touch committed (c01284f): blind critical miss 35.8 % [25.4, 47.8], false-block rate on clean 27.1 % [16.6, 41.0]. Root causes fixed on test: a question about the speaker taken as a request for a human (ESC false alarms 37 → 3), AI questions and "insaan hoon" claims, stop/callback wording, arrest and veiled threats, shaming through employer or relatives, balance wiped on request, payment demands without "overdue". Test critical miss 29.9 % → 21.9 % (now optimistic: test was used to find the fixes); blind post-hoc unchanged at 35.8 %. A look-alike test found a pre-existing threat entry without reassurance exceptions; fixed. A Wilson bug at k = 0 fixed. 2010 tests green in Docker; no-cache rebuild + run 110 s; mypy and ruff clean |
 

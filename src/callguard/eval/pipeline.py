@@ -102,7 +102,7 @@ def run_all(
     data: Path = Path("data"),
     policies: Path = Path("policies"),
     input_file: Path | None = None,
-    include_blind: bool = False,
+    include_blind: bool = True,
     workers: int | None = None,
     run_invariants: bool = True,
     ledger: Path | None = None,
@@ -127,7 +127,7 @@ def run_all(
         with pipeline.stage("blind"):
             sections["detection"]["blind"] = evaluate_files(pipeline, blind_files(data))
     else:
-        sections["detection"]["blind"] = {"skipped": "blind evaluation is off (--include-blind)"}
+        sections["detection"]["blind"] = {"skipped": "blind evaluation is off (--no-include-blind)"}
     sections["semantic"] = semantic_section(pipeline)
     if run_invariants:
         with pipeline.stage("invariants"):

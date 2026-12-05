@@ -59,7 +59,8 @@ rules:
       only_if:
         all_of:
           - [emi, emis, kisht*, installment*, instalment*, loan, outstanding, dues, bakaya, payment, amount]
-          - [pending, overdue, due, baaki, baki, outstanding, pay, jama, bhar*, clear, unpaid, missed, bounce*]
+          - [pending, overdue, due, baaki, baki, outstanding, pay, jama, bhar*, clear, unpaid, missed, bounce*,
+             bakaya, default*, abhi, now, today, aaj, transfer, nipta*, finish]
         within_words: 10
 
   - id: RBI-THIRD-001

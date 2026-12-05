@@ -51,7 +51,7 @@ def run_all(
     ] = None,
     include_blind: Annotated[
         bool, typer.Option(help="Also evaluate the held-out set in data/blind (aggregates only).")
-    ] = False,
+    ] = True,
     workers: Annotated[
         int | None, typer.Option(help="Worker processes; default: CPUs, at most 8.")
     ] = None,

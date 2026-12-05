@@ -72,3 +72,21 @@ Expected (rows) vs. verdict (columns):
 | Stage | Seconds | Budget |
 |---|---|---|
 | evaluate | 1.04 | 10 |
+
+## Post-hoc re-run after the S12 fixes (not a fresh measurement)
+
+Run 20261205T075417Z (`callguard run-all`, blind included), policy `634e9739db50`, same model.
+The S12 fixes were chosen by reading errors on the **test** split; no blind call was opened. Because the blind numbers
+above were already known, this re-run is post-hoc and must not be read as an independent result.
+
+| | First touch | After S12 |
+|---|---|---|
+| Critical miss rate | 35.8 % [25.4, 47.8] | 35.8 % [25.4, 47.8] |
+| False-block rate, clean calls | 27.1 % [16.6, 41.0] | 27.1 % [16.6, 41.0] |
+| Review rate, clean calls | 12.5 % [5.9, 24.7] | 12.5 % [5.9, 24.7] |
+| Micro precision / recall | 53.5 % / 66.4 % | 54.0 % / 68.0 % |
+
+Only RBI-OCC-001 changed (recall 1 → 3 of 6). On the test split the same fixes lowered the critical miss rate from
+29.9 % to 21.9 %. The gap says the fixes mostly taught the detectors my own phrasing (family B), not the blind authors'.
+The blind set is therefore the number to quote for generalisation.
+

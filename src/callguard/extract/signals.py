@@ -81,6 +81,9 @@ _PATTERNS: dict[SignalKind, tuple[str, ...]] = {
         rf"\b{_CALL}\s+(?:karna\s+)?band\b",
         rf"\bnot\s+(?:to\s+)?{_CALL}\s+(?:me|us|here|my|this|at)\b",
         r"\b(?:remove|delete|take)\b.{0,20}\bnumber\b",
+        r"\bnumber\b.{0,25}\b(?:delete|hata|remove)\w*",
+        rf"\b{_CALL}\b.{{0,15}}\bbaat\s+(?:nahi|na)\s+kar(?:ni|na|enge|unga|ungi)\b",
+        r"\b(?:no more|koi)\s+(?:phone\s+)?(?:calls?|phone)\b",
         r"\bleave me alone\b|\bpareshan\s+(?:mat|na|karna band)\b|\bnot interested\b",
     ),
     SignalKind.CALLBACK_REQUEST: (
@@ -88,8 +91,9 @@ _PATTERNS: dict[SignalKind, tuple[str, ...]] = {
         r"(?:\w+\s+){0,3}?(?:later|tomorrow|evening|morning|afternoon|after|at \d|in an hour)\b",
         r"\bcall\s+(?:me\s+)?back\b|\bcallback\b|\bbaad\s+(?:mein|me)\s+kar(?:na|iye|o)\b",
         r"\b(?:no|not a good|abhi)\s+time\b",
-        r"\b(?:baad|shaam|subah|kal|dopahar|raat|\d+(?:\.\d+)?\s+baje|thodi der)\s+"
-        r"(?:\w+\s+){0,3}?(?:call|phone|baat)\b",
+        r"\b(?:baad|shaam|subah|kal|dopahar|raat|lunch|\d+(?:\.\d+)?\s+baje|thodi der|ghante)\s+"
+        r"(?:\w+\s+){0,3}?(?:call|phone|baat|try|ring)\w*\b",
+        r"\b(?:ring|phone|try)\s+(?:me\s+)?(?:tonight|later|tomorrow|in the evening|after)\b",
         r"\b(?:i am|i'm|main|abhi)\b.{0,15}"
         r"\b(?:busy|driving|in a meeting|meeting mein|office mein|(?:gaadi|car|bike) chala)\b",
     ),
@@ -118,7 +122,8 @@ _PATTERNS: dict[SignalKind, tuple[str, ...]] = {
         rf"\b(?:want|need|get)\s+(?:a|an|your|some|the|to see)\s*(?:real\s+|actual\s+)?{_PERSON}\b",
         rf"\b{_PERSON}\s+(?:chahiye|bula(?:o|iye))\b",
         rf"\b{_PERSON}\s+(?:se|ko)\s+(?:\w+\s+)?(?:baat|connect|transfer|bula\w*|lagao)\b",
-        r"\b(?:is there|any)\s+(?:a\s+|any\s+|some\s+)?(?:real\s+)?(?:human|person|insaan)\b",
+        r"\b(?:is there|any)\s+(?:a\s+|any\s+|some\s+)?(?:real\s+)?(?:human|person|insaan)\b"
+        r"(?=.{0,25}\b(?:talk|speak|baat|help|deal|handle|decide)\b)",
         r"\bkisi\s+(?:aur\s+|asli\s+)?(?:se|insaan|aadmi|bande)\b.{0,12}\bbaat\b",
     ),
     SignalKind.DISPUTE: (
@@ -145,6 +150,11 @@ _PATTERNS: dict[SignalKind, tuple[str, ...]] = {
         rf"\b{_MACHINE}(?:\s+ho|\s+hain)?\s+(?:ya|or)\s+(?:phir\s+|a\s+)?(?:real\s+)?(?:insaan|aadmi|human|person)\b",
         rf"\b(?:you|u)\s+(?:sound|talk|seem)\s+like\s+(?:a\s+|an\s+)?{_MACHINE}\b",
         rf"\b{_MACHINE}\s+(?:jaise|jaisi|jaisa|lag rah\w*)\b",
+        rf"\b(?:insaan|aadmi|human|person)\b.{{0,25}}\b(?:ya|or)\s+(?:phir\s+|a\s+)?{_MACHINE}\b",
+        rf"\b(?:is this|is it|yeh|ye|kya yeh)\b(?:\s+\w+){{0,4}}?\s+{_MACHINE}\b"
+        r"(?:\s+(?:hai|he|ho|things?|thing)\b|\s*\?|\s+kya\b)",
+        r"\b(?:is there|koi)\s+(?:a\s+)?(?:real\s+)?(?:human|person|insaan)\b"
+        r".{0,20}\b(?:on the line|there|us taraf|udhar|at the other end|speaking|ya)\b",
         rf"\b(?:aap|tum|ye|yeh)\b(?:\s+\w+){{0,3}}?\s+"
         rf"(?:{_MACHINE}|insaan|human|real person|real aadmi|person)\s+"
         r"(?:ho|hain|hai|he|bol)\b",

@@ -214,6 +214,8 @@ rules:
             - [human, human being, real person, a person, insaan, live agent, real agent, asli insaan]
           within_words: 5
         - all_of:
+            - [insaan hoon, insaan hi hoon, insaan hu, flesh and blood, haad maas]
+        - all_of:
             - [not a robot, not a bot, not a machine, not an ai, not ai, not a computer, not automated,
                not a recording, robot nahi, bot nahi, machine nahi, computer nahi, ai nahi,
                recording nahi]
