@@ -15,6 +15,7 @@ dependencies = [
     "tokenizers==0.23.3",
     "typer==0.29.3",
     "uvicorn==0.55.0",
+    "websockets==17.4",
 ]
 
 [project.scripts]
