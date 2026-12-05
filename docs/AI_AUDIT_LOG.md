@@ -287,3 +287,27 @@ Claude Code appends entries whenever a bug it introduced is caught (by tests, by
 - Root cause: the test client does not exercise the server's protocol stack.
 - Fix + commit: `websockets==17.4` pinned in `pyproject.toml` and `uv.lock` (commit "s10: api and websocket stream").
 - Guard added so it can't recur: the S11 check drives the console against a real uvicorn server.
+
+### AIA-23: Log timestamps that were estimated, not read from the clock
+- When / phase: S8–S13, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: PLAN Session Log and Decisions lines stamped 13:10 to 14:05, and a first-touch time of 13:28 in
+  `docs/BLIND_RESULTS.md`, written from an estimate of elapsed time. The clock said 13:35 when this was noticed; the
+  commits were made between 13:13 and 13:33, and the first blind run was at 13:14:57.
+- How it was caught: comparing the log with `git log --date` while writing the final entries.
+- Root cause: timestamps typed instead of taken from `date` or the commit.
+- Fix + commit: every stamp replaced by the time of its commit or run id (commit "s14: ui polish, morning summary").
+- Guard added so it can't recur: none automatic; times in the log now come from `date` or `git log`.
+
+### AIA-24: A docs test committed without running it in Docker
+- When / phase: S13, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: `tests/docs/test_submission.py`, committed in ba343e8 after local tests only. The image does not
+  contain `SUBMISSION.md` or `docs/` (`.dockerignore`), so `make test` failed with 8 collection errors until the next
+  commit. The clean-room `make run` passed because it does not run the full suite.
+- How it was caught: `make test` before the final commit.
+- Root cause: the same as AIA-16 — a change that affects what the image must contain was not checked in the image.
+- Fix + commit: the image now copies `SUBMISSION.md` and `docs/results/` (commit "s14: ui polish, morning summary").
+- Guard added so it can't recur: none automatic; `make test` runs in Docker before every stage commit, not only at
+  stage exit.
+

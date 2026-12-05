@@ -55,7 +55,7 @@ CONSTANTS = {
     "100",  # concurrent calls in the live simulation (report: streaming.concurrency)
     "14700",  # CPU model name
     "5.5",  # Claude Opus 5.5, the model name
-    "Twenty-two",
+    "Twenty-four",
 }
 
 

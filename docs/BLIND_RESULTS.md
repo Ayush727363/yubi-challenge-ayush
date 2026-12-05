@@ -1,6 +1,6 @@
 # Blind set results
 
-## First touch (before any change), Sat 5 Dec 2026 13:28 IST
+## First touch (before any change), Sat 5 Dec 2026 13:15 IST (run 20261205T074457Z = 13:14:57 IST)
 
 Run with `uv run callguard eval --split blind --out docs/BLIND_RESULTS.md` at commit `3e53207` (working tree clean apart
 from new docs), shipped model `705c96d77692e334`, policy `2dd6d8182f`. Only these aggregate numbers were read; no call

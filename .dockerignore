@@ -4,8 +4,11 @@
 .gitignore
 .claude
 docs
+!docs/results
 training
 /*.md
+# The docs tests check the submission against the reference run.
+!SUBMISSION.md
 Makefile
 Dockerfile
 .dockerignore

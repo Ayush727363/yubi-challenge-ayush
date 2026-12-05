@@ -17,7 +17,8 @@ function matrix(result) {
     el("tbody", {}, ...result.examples.map((e) => el("tr", {}, el("td", {}, e.call_id),
       el("td", {}, el("span", { class: `tag verdict-${e.old}` }, e.old.toLowerCase())),
       el("td", {}, el("span", { class: `tag verdict-${e.new}` }, e.new.toLowerCase())),
-      el("td", {}, e.added.join(", ")), el("td", {}, e.removed.join(", ")),
+      el("td", {}, e.added.join(", ") || (e.removed.length ? "" : "verdict only")),
+      el("td", {}, e.removed.join(", ")),
       el("td", {}, e.evidence.join("; "))))))
     : el("p", { class: "muted" }, "No call changes its verdict or its rules.");
   return el("div", {},
@@ -96,7 +97,8 @@ export function render(container) {
     el("h1", {}, "Policy lab"),
     el("div", { class: "split" },
       el("section", { class: "panel" },
-        el("div", { class: "row" }, el("label", {}, "File "), files, validate, preview, apply, reset),
+        el("div", { class: "row" }, el("label", {}, "File "), files, validate, preview, reset,
+          el("span", { class: "push" }), apply),
         el("div", { style: "height:12px" }), el("div", { class: "editor" }, numbers, editor)),
       el("div", {},
         el("section", { class: "panel" }, el("h2", {}, "Result"), output),

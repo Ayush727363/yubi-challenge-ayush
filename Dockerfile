@@ -20,6 +20,9 @@ COPY models/ models/
 COPY data/ data/
 COPY src/ src/
 COPY tests/ tests/
+# The docs tests compare the submission with the committed reference run.
+COPY SUBMISSION.md ./
+COPY docs/results/ docs/results/
 RUN uv sync --frozen --no-group training
 
 # Code stays root-owned; the app user can write only its output directories.

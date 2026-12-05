@@ -11,8 +11,9 @@ function svg(tag, attrs = {}, ...children) {
 }
 const pct = (v, d = 1) => (v === null || v === undefined ? "–" : `${(100 * v).toFixed(d)} %`);
 
-function kpi(name, value, note) {
-  return el("div", { class: "kpi" }, el("span", { class: "value" }, value),
+function kpi(name, value, note, unit) {
+  return el("div", { class: "kpi" },
+    el("span", { class: "value" }, value, unit ? el("span", { class: "unit" }, unit) : null),
     el("div", { class: "name" }, name), note ? el("div", { class: "muted" }, note) : null);
 }
 
@@ -113,9 +114,9 @@ export function render(container) {
           `95 % interval ${pct(test.critical_miss_rate.ci95[0])} to ${pct(test.critical_miss_rate.ci95[1])}`),
         kpi("False blocks on clean calls", pct(test.false_block_rate_clean.value)),
         kpi("Reviews per day", test.review_load_per_day.reviews.toLocaleString("en-IN"), "at 100,000 calls a day"),
-        kpi("p99 per turn", `${p99.value.toFixed(2)} ms`, "one core"),
-        kpi("Throughput", `${Math.round(perf.throughput.turns_per_s).toLocaleString("en-IN")} turns/s`,
-          `${perf.throughput.workers} workers`)),
+        kpi("p99 per turn", p99.value.toFixed(2), "one core", "ms"),
+        kpi("Throughput", Math.round(perf.throughput.turns_per_s).toLocaleString("en-IN"),
+          `${perf.throughput.workers} workers`, "turns/s")),
       el("section", { class: "panel", style: "margin-top:16px" }, el("h2", {}, "Per rule on test"), ruleBars(test.per_rule)),
       el("div", { class: "split" },
         el("section", { class: "panel" }, el("h2", {}, "Latency per turn"), latency(perf.latency_one_core.per_turn_ms)),

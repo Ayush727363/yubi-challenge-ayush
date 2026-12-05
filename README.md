@@ -79,7 +79,7 @@ call's date and campaign, join the findings into PASS / REVIEW / BLOCK. A detect
 |---|---|
 | `make run` | Build and run the full pipeline offline; print the scorecard |
 | `make run INPUT=calls.jsonl` | Audit your own file instead (JSONL or plain text), still offline |
-| `make test` | Full test suite inside Docker (2,010 tests) |
+| `make test` | Full test suite inside Docker (2,014 tests) |
 | `make test-fast` | Quick tests locally with uv |
 | `make demo` | Compliance Console on http://localhost:8000 |
 | `make bench` | Longer benchmark: 1 vs N workers, latency, live simulation at 10/50/100 calls |
