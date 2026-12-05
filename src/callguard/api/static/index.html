@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CallGuard Console</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/static/js/main.js"></script>
+</head>
+<body>
+  <header class="strip">
+    <span class="brand">CallGuard Console</span>
+    <dl class="status">
+      <div><dt>Policy</dt><dd id="policy-sha">loading</dd></div>
+      <div><dt>Model</dt><dd id="model-sha">loading</dd></div>
+      <div><dt>Ledger</dt><dd id="ledger-status">loading</dd></div>
+    </dl>
+  </header>
+  <div class="frame">
+    <nav class="rail" aria-label="Views">
+      <a href="#live" data-view="live">Live wall</a>
+      <a href="#tester" data-view="tester">Transcript tester</a>
+      <a href="#policy" data-view="policy">Policy lab</a>
+      <a href="#metrics" data-view="metrics">Metrics</a>
+    </nav>
+    <main id="view" tabindex="-1"></main>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

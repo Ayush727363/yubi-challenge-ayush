@@ -106,8 +106,8 @@ the property (verify once by mutation, note it in the Session Log).
 
 ## P9 — API + Compliance Console (🤖, Sat 20:00–23:00)
 - [x] FastAPI endpoints (SPEC §15) + httpx tests
-- [ ] Console: Transcript Tester → Policy Lab → Live Wall → Metrics (build in that order)
-- [ ] `make demo` works; screenshots saved to `docs/img/` for README
+- [x] Console: Transcript Tester → Policy Lab → Live Wall → Metrics (build in that order)
+- [x] `make demo` works; screenshots saved to `docs/img/` for README
 **Exit:** Ayush can do the full demo script (bottom of file) without touching code.
 
 ## P10 — Hardening (🤖 + 🧑, Sun 07:00–10:00)
@@ -207,4 +207,6 @@ the property (verify once by mutation, note it in the Session Log).
 | Sat 05 Dec 13:15 | S9 | **S9 done.** Docker `make run` exit 0, run 20261205T074210Z: build 2 s + run 30 s. Per turn p99 1.69 ms (one core, with M1); 6228 turns/s on 8 workers = 4.6× the 10× stress load (1,350 turns/s); live simulation 200 calls, 100 concurrent at 50× speed in one process: decision p99 30.89 ms. Ledger 2000 entries verified. Invariants 140 passed, no skips left. 1990 tests green in Docker |
 | Sat 05 Dec 13:20 | S10 | Plan: (1) Service object holding PolicyStore, shipped model, last 1,000 masked results, counters; (2) REST endpoints of SPEC §15 + `/v1/calls/{id}`; (3) shadow-diff on the 200 sample calls with a 3×3 matrix and ≤ 20 masked examples; (4) WebSocket `/v1/stream` on the live simulation; (5) httpx tests per endpoint, 422 cases, no identifier in any response; (6) `make demo` |
 | Sat 05 Dec 13:20 | S10 | **S10 done.** 11 API tests green (all endpoints, three 422 cases, I8 over audit, call lookup and guard). `make demo` started the image on :8000; `curl /v1/healthz` → ok with model 705c96d77692e334; `curl POST /v1/audit` (plain text) → BLOCK; container stopped. Missing `websockets` found in S11 (AIA-22) |
+| Sat 05 Dec 13:25 | S11 | Plan: vanilla ES modules (`api.js`, `views/{casefile,tester,policy,live,metrics}.js`), tokens and type of the brief, case file with margin notes and underlined spans, switchboard live wall over `/v1/stream`, inline-SVG metrics from `report.json`; check against a real uvicorn server in the browser pane; screenshots with headless Edge at 1280 px |
+| Sat 05 Dec 13:25 | S11 | **S11 done.** All four views work against the real API: five tester examples give BLOCK, BLOCK, PASS, PASS (caller injection as INFO), BLOCK; policy lab validates (YAML error with line number), previews (5 of 200 calls PASS→REVIEW with `medium_review_count: 1`) and applies; live wall streams 50 calls; metrics renders report 20261205T074210Z. Screenshots in `docs/img/`. Console static tests: no external resources, imports resolve, copy rules |
 
