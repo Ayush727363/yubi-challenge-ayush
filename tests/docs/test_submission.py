@@ -55,7 +55,8 @@ CONSTANTS = {
     "100",  # concurrent calls in the live simulation (report: streaming.concurrency)
     "14700",  # CPU model name
     "5.5",  # Claude Opus 5.5, the model name
-    "Twenty-four",
+    "Twenty-six",
+    "23",  # roll number 23BCE1539
 }
 
 
@@ -120,8 +121,13 @@ def test_word_limit() -> None:
 
 def test_title_placeholders_and_sections_in_order() -> None:
     assert TEXT.startswith("# Problem 4 – AI Voice Agent Safety & Invariant Verification\n")
-    for placeholder in ("<NAME>", "<ROLL>", "<REPO_URL>", "<SHA>"):
-        assert placeholder in TEXT
+    for field in (
+        "**Candidate Name:**",
+        "**Institution & Roll Identifier:**",
+        "**GitHub Repository Link:**",
+        "**Target Commit Hash:**",
+    ):
+        assert field in TEXT  # header fields of the PDF template
     headings = re.findall(r"^## (.+)$", TEXT, flags=re.MULTILINE)
     assert headings == SECTIONS
 

@@ -70,7 +70,15 @@ def _event(
         "verdict": auditor.level.value,
         "risk_score": auditor.risk_score,
         "findings": [
-            {"rule_id": f.rule_id, "severity": f.severity.value, "evidence": f.evidence}
+            {
+                "rule_id": f.rule_id,
+                "severity": f.severity.value,
+                "evidence": f.evidence,
+                "turn_idx": f.turn_idx,
+                "span": list(f.span) if f.span else None,
+                "citation": f.citation,
+                "details": {k: v for k, v in f.details.items() if k == "reason"},
+            }
             for f in found
         ],
         "latency_ms": round(latency, 3),

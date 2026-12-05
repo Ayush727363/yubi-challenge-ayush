@@ -311,3 +311,25 @@ Claude Code appends entries whenever a bug it introduced is caught (by tests, by
 - Guard added so it can't recur: none automatic; `make test` runs in Docker before every stage commit, not only at
   stage exit.
 
+### AIA-25: An unreadable case file and a page-long switchboard on the live wall
+- When / phase: S11, found by Ayush on Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: the live wall reused the four-column case file of the transcript tester inside a 40 % side
+  panel, so turns wrapped one word per line; the switchboard grew with every call and pushed the page down.
+- How it was caught: Ayush's screenshots at full width and at a narrow window.
+- Root cause: the views were checked with screenshots that did not include a selected line at desktop width.
+- Fix + commit: a compact case file (notes under the turn) for side panels, and a fixed-height two-column wall whose
+  switchboard and case file scroll on their own (commit "console: tour, layout fixes, redesign").
+- Guard added so it can't recur: the views were checked in the browser at 1280 px with a selected line.
+
+### AIA-26: The demo console showed no metrics
+- When / phase: S10–S11, Sat 5 Dec
+- Tool: Claude Code
+- What the AI produced: `/v1/metrics` read only `reports/report.json`, which does not exist in the fresh container
+  that `make demo` starts, so Metrics said "no report yet" and the ledger chip "no run yet" in every demo.
+- How it was caught: reviewing what a grader sees after `make demo` alone.
+- Root cause: the console was always tested on the development machine, where a report existed.
+- Fix + commit: without a report the API serves the committed reference run and says which one
+  (commit "console: tour, layout fixes, redesign").
+- Guard added so it can't recur: `test_metrics_fall_back_to_the_reference_run`.
+

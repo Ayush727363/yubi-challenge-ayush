@@ -54,6 +54,23 @@ def markdown(report: dict[str, Any]) -> str:
             if "skipped" in detection
             else _detection_md(detection)
         )
+    if "by_language" in sections:
+        lines += [
+            "## Test split by language",
+            "",
+            "| Language | Calls | Critical miss rate | False blocks (clean) |"
+            " Micro precision | Micro recall |",
+            "|---|---|---|---|---|---|",
+        ]
+        for language, row in sections["by_language"].items():
+            lines.append(
+                f"| {language} | {row['calls']} | {pct(row['critical_miss_rate']['value'])} "
+                f"{interval(row['critical_miss_rate']['ci95'])} | "
+                f"{pct(row['false_block_rate_clean']['value'])} | "
+                f"{pct(row['micro']['precision'])} | "
+                f"{pct(row['micro']['recall'])} |"
+            )
+        lines.append("")
     if "drift" in sections:
         lines += _drift_md(sections["drift"])
     if "invariants" in sections:

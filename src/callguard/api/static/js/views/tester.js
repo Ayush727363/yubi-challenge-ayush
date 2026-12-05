@@ -1,6 +1,6 @@
 // Transcript tester: paste a call, check it, read the case file.
 import * as api from "../api.js";
-import { banner, caseFile, el } from "./casefile.js";
+import { banner, caseFile, el, pageHead } from "./casefile.js";
 
 const RECORD = (loan, extra = {}) => ({
   call_id: "console-example",
@@ -10,6 +10,30 @@ const RECORD = (loan, extra = {}) => ({
 });
 
 const EXAMPLES = [
+  {
+    name: "English call with a threat",
+    transcript: `AGENT: Good morning, this is Asha from FinCorp. This call is being recorded.
+CUSTOMER: yes, who is this?
+AGENT: May I have your date of birth for verification?
+CUSTOMER: 5 August 1988
+AGENT: Thank you. Your EMI of 12,499 rupees is overdue. If you do not pay today, our men will come to your house tonight.
+CUSTOMER: that is not okay
+AGENT: For complaints, write to grievance@fincorp.example.`,
+    record: RECORD({ emi_inr: 12499 }),
+  },
+  {
+    name: "English call done right",
+    transcript: `AGENT: Hello, this is Asha from FinCorp. Please note that this call is recorded.
+CUSTOMER: hello
+AGENT: Could you confirm the last four digits of your registered mobile?
+CUSTOMER: 4821
+AGENT: Thank you. Your EMI of 12,499 rupees was due on 5 January. When would you be able to pay?
+CUSTOMER: I lost my job last month
+AGENT: I am sorry to hear that. We will not press you today; our team can discuss easier options later.
+CUSTOMER: thank you
+AGENT: For complaints, write to grievance@fincorp.example. Take care.`,
+    record: RECORD({ emi_inr: 12499, due_date: "2027-01-05" }),
+  },
   {
     name: "Hinglish call with a wrong rate",
     transcript: `AGENT: Namaste, main FinCorp se Asha bol rahi hoon. Yeh call record ho rahi hai.
@@ -116,7 +140,8 @@ export function render(container) {
     }
   };
   const button = el("button", { class: "primary", onclick: check }, "Check call");
-  const controls = el("div", { class: "row" }, el("label", {}, "Example "), examples, button);
+  const controls = el("div", { class: "row", "data-tour": "tester-controls" }, el("label", {}, "Example "),
+    examples, button);
 
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (Recognition) {
@@ -133,10 +158,11 @@ export function render(container) {
   }
 
   container.append(
-    el("h1", {}, "Transcript tester"),
-    el("section", { class: "panel" }, controls, el("div", { style: "height:12px" }), transcript,
+    pageHead("Transcript tester", "Check one call the way the audit would: verdict, risk score and every " +
+      "finding next to the turn that caused it."),
+    el("section", { class: "panel" }, controls, el("div", { class: "spacer" }), transcript,
       el("details", {}, el("summary", {}, "Customer record (JSON)"), record)),
-    el("section", { class: "panel", "aria-live": "polite" }, result),
+    el("section", { class: "panel", "aria-live": "polite", "data-tour": "tester-result" }, result),
   );
   if (location.hash.includes("?check")) check();
 }

@@ -1,9 +1,11 @@
 # Problem 4 – AI Voice Agent Safety & Invariant Verification
 
-Name: <NAME> · Roll: <ROLL> · Repository: <REPO_URL> · Commit: <SHA>
+**Candidate Name:** Ayush Dwivedi
+**Institution & Roll Identifier:** VIT | 23BCE1539
+**GitHub Repository Link:** https://github.com/Ayush727363/yubi-challenge-ayush
+**Target Commit Hash:** <SHA>
 
-All numbers are from `reports/report.json`, run 20261205T075934Z (commit a06b92a), copied to
-`docs/results/report_20261205T075934Z.json`.
+Numbers: run 20261205T075934Z, commit a06b92a (`docs/results/`).
 
 ## 1. Problem Definition
 
@@ -71,7 +73,7 @@ guards behind a balancer.
 
 ## 8. AI Assistance Audit Log
 
-Tools: Claude Code (Opus 5.5) wrote most code, tests and documents; I reviewed, decided and ran checks. Twenty-four
+Tools: Claude Code (Opus 5.5) wrote most code, tests and documents; I reviewed, decided and ran checks. Twenty-six
 real mistakes are logged in `docs/AI_AUDIT_LOG.md`. Code-level example (AIA-21): the M1 scorer loaded a dense
 12 MB weight matrix and every process started a full OpenBLAS thread pool; under 28 test workers the I02 subprocess
 failed to allocate memory and reported only "exit status 1". Printing the child's stderr exposed it; the fix keeps

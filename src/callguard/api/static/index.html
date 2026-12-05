@@ -9,19 +9,29 @@
 </head>
 <body>
   <header class="strip">
-    <span class="brand">CallGuard Console</span>
-    <dl class="status">
-      <div><dt>Policy</dt><dd id="policy-sha">loading</dd></div>
-      <div><dt>Model</dt><dd id="model-sha">loading</dd></div>
-      <div><dt>Ledger</dt><dd id="ledger-status">loading</dd></div>
-    </dl>
+    <span class="brand"><span class="brand-mark" aria-hidden="true"></span>CallGuard
+      <small>compliance console</small></span>
+    <div class="strip-right">
+      <dl class="status" data-tour="status">
+        <div><dt>Policy</dt><dd id="policy-sha">loading</dd></div>
+        <div><dt>Model</dt><dd id="model-sha">loading</dd></div>
+        <div><dt>Ledger</dt><dd id="ledger-status">loading</dd></div>
+      </dl>
+      <button id="tour-start" class="ghost">Take the tour</button>
+    </div>
   </header>
   <div class="frame">
-    <nav class="rail" aria-label="Views">
-      <a href="#live" data-view="live">Live wall</a>
-      <a href="#tester" data-view="tester">Transcript tester</a>
-      <a href="#policy" data-view="policy">Policy lab</a>
-      <a href="#metrics" data-view="metrics">Metrics</a>
+    <nav class="rail" aria-label="Views" data-tour="rail">
+      <div class="rail-title">Views</div>
+      <a href="#live" data-view="live"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/>
+        <circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>
+        <circle cx="12" cy="12" r="2"/></svg>Live wall</a>
+      <a href="#tester" data-view="tester"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/>
+        <path d="M14 3v5h5M10 13h6M10 17h4"/></svg>Transcript tester</a>
+      <a href="#policy" data-view="policy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h8"/>
+        <circle cx="17" cy="6" r="2"/><circle cx="15" cy="18" r="2"/></svg>Policy lab</a>
+      <a href="#metrics" data-view="metrics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Metrics</a>
+      <div class="rail-foot">Offline, CPU only. Text shown here is masked before it leaves the server.</div>
     </nav>
     <main id="view" tabindex="-1"></main>
   </div>

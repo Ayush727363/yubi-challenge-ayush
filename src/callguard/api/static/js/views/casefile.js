@@ -11,6 +11,24 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// A page title with one sentence on what the view is for.
+export function pageHead(title, text, ...actions) {
+  return el("div", { class: "page-head" }, el("div", {}, el("h1", {}, title), el("p", {}, text)),
+    actions.length ? el("div", { class: "row" }, ...actions) : null);
+}
+
+// A row of mutually exclusive buttons; value() returns the chosen key.
+export function segmented(label, options, initial) {
+  let current = initial;
+  const buttons = options.map(([key, text]) => el("button", { "aria-pressed": String(key === initial),
+    onclick: () => {
+      current = key;
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(options[i][0] === key)));
+    } }, text));
+  return { node: el("div", { class: "seg", role: "group", "aria-label": label }, ...buttons),
+    value: () => current };
+}
+
 const SEVERITY_STATE = { CRITICAL: "BLOCK", HIGH: "REVIEW", MEDIUM: "REVIEW", LOW: "PASS", INFO: "PASS" };
 
 function highlighted(text, findings) {
@@ -34,8 +52,9 @@ function link(container, id, on) {
 }
 
 // turns: [{idx, speaker, text}] with masked text; findings: verdict findings.
-export function caseFile(turns, findings) {
-  const grid = el("div", { class: "casefile", role: "table", "aria-label": "Case file" });
+export function caseFile(turns, findings, { compact = false } = {}) {
+  const grid = el("div", { class: compact ? "casefile compact" : "casefile", role: "table",
+    "aria-label": "Case file" });
   const byTurn = new Map();
   const callWide = [];
   findings.forEach((finding, i) => {
@@ -72,7 +91,9 @@ export function caseFile(turns, findings) {
 export function banner(verdict) {
   return el("div", { class: `banner verdict-${verdict.verdict}` },
     el("span", { class: "label" }, verdict.verdict.toLowerCase()),
-    el("span", { class: "num" }, `risk score ${verdict.risk_score.toFixed(1)}`),
+    el("span", { class: "risk num" }, `risk ${verdict.risk_score.toFixed(1)}`,
+      el("span", { class: "risk-track", "aria-hidden": "true" },
+        el("span", { class: "risk-fill", style: `width:${Math.min(100, verdict.risk_score)}%;display:block` }))),
     el("span", { class: "muted" },
       `${verdict.findings.length} finding${verdict.findings.length === 1 ? "" : "s"}, policy ` +
       `${verdict.policy_pack_sha.slice(0, 12)}, model ${verdict.model_sha}`));

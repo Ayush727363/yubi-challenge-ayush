@@ -122,6 +122,7 @@ def run_all(
         verdicts, seconds = pipeline.audit(calls)
     with pipeline.stage("evaluate"):
         sections["detection"] = {"test": evaluate(calls, verdicts, pipeline.rules())}
+        sections["by_language"] = by_language(calls, verdicts, pipeline.rules())
         sections["drift"] = drift(calls, verdicts)
     if include_blind:
         with pipeline.stage("blind"):
@@ -221,6 +222,29 @@ def _bench(
         },
         "headroom": headroom(parallel),
     }
+
+
+def by_language(
+    calls: list[CallRecord], verdicts: list[Verdict], rules: dict[str, RuleInfo]
+) -> dict[str, Any]:
+    """Return the headline rates of the test split per language of the call (language_hint)."""
+    groups: dict[str, list[int]] = {}
+    for index, call in enumerate(calls):
+        groups.setdefault(call.language_hint or "unknown", []).append(index)
+    result = {}
+    for language, indices in sorted(groups.items()):
+        part = evaluate([calls[i] for i in indices], [verdicts[i] for i in indices], rules)
+        result[language] = {
+            key: part[key]
+            for key in (
+                "calls",
+                "critical_miss_rate",
+                "false_block_rate_clean",
+                "review_rate_clean",
+                "micro",
+            )
+        }
+    return result
 
 
 def write_ledger(path: Path, verdicts: list[Verdict]) -> dict[str, Any]:

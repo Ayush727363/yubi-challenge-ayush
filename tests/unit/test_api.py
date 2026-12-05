@@ -82,6 +82,7 @@ def test_guard(client: TestClient) -> None:
 def test_metrics(client: TestClient) -> None:
     body = client.get("/v1/metrics").json()
     assert body["report"] == {"run_id": "r1"}
+    assert body["report_source"] == "latest make run"
     assert body["server"]["audited"] >= 0
 
 
@@ -141,3 +142,14 @@ def test_no_identifier_leaves_through_the_api(client: TestClient) -> None:
     for text in responses:
         assert tail not in text.replace(" ", "")
         assert tail[4:8] not in text
+
+
+def test_metrics_fall_back_to_the_reference_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fresh demo container has no reports/ yet; it shows the committed reference run instead."""
+    monkeypatch.chdir(ROOT)
+    app = create_app(ROOT / "policies", ROOT / "models" / "semantic_v1", ROOT / "data", tmp_path)
+    body = TestClient(app).get("/v1/metrics").json()
+    assert body["report"]["run_id"] == "20261205T075934Z"
+    assert body["report_source"].startswith("reference run")

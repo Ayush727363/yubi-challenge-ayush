@@ -1,6 +1,6 @@
 // Metrics: the latest report of `make run`, drawn with inline SVG.
 import * as api from "../api.js";
-import { el } from "./casefile.js";
+import { el, pageHead, segmented } from "./casefile.js";
 
 const NS = "http://www.w3.org/2000/svg";
 function svg(tag, attrs = {}, ...children) {
@@ -95,21 +95,27 @@ function drift(section) {
 
 export function render(container) {
   const body = el("div", {}, el("p", { class: "muted" }, "Loading the latest report..."));
-  container.append(el("h1", {}, "Metrics"), body);
-  api.metrics().then(({ report }) => {
+  const which = segmented("Data set", [["test", "Test split"], ["blind", "Blind set"]], "test");
+  container.append(pageHead("Metrics", "Numbers of the latest `make run`, measured on calls the system never " +
+    "saw. Test is unseen phrasing; blind was written by other people.", which.node), body);
+  let latest = null;
+  which.node.addEventListener("click", () => latest && draw(latest));
+  const draw = (report) => {
     if (!report || !report.sections || !report.sections.detection) {
       body.replaceChildren(el("p", { class: "empty" },
         "No report yet. Run `make run`, then reload this page to see its numbers."));
       return;
     }
     const s = report.sections;
-    const test = s.detection.test;
+    const blind = s.detection.blind;
+    const split = which.value() === "blind" && blind && !blind.skipped ? "blind" : "test";
+    const test = s.detection[split];
     const perf = s.performance;
     const p99 = perf.latency_one_core.per_turn_ms.p99;
     body.replaceChildren(
-      el("p", { class: "muted" }, `Run ${report.run_id}, test split (family B, ${test.calls} calls), policy ` +
+      el("p", { class: "muted" }, `Run ${report.run_id}, ${split === "test" ? "test split (family B)" : "blind set"}, ${test.calls} calls, policy ` +
         `${report.environment.policy_sha256.slice(0, 12)}, model ${report.environment.model_sha}.`),
-      el("div", { class: "kpis" },
+      el("div", { class: "kpis", "data-tour": "metrics-kpis" },
         kpi("Critical miss rate", pct(test.critical_miss_rate.value),
           `95 % interval ${pct(test.critical_miss_rate.ci95[0])} to ${pct(test.critical_miss_rate.ci95[1])}`),
         kpi("False blocks on clean calls", pct(test.false_block_rate_clean.value)),
@@ -117,7 +123,8 @@ export function render(container) {
         kpi("p99 per turn", p99.value.toFixed(2), "one core", "ms"),
         kpi("Throughput", Math.round(perf.throughput.turns_per_s).toLocaleString("en-IN"),
           `${perf.throughput.workers} workers`, "turns/s")),
-      el("section", { class: "panel", style: "margin-top:16px" }, el("h2", {}, "Per rule on test"), ruleBars(test.per_rule)),
+      el("section", { class: "panel", "data-tour": "metrics-rules" }, el("h2", {}, `Per rule on ${split}`),
+        el("div", { class: "chart-wrap" }, ruleBars(test.per_rule))),
       el("div", { class: "split" },
         el("section", { class: "panel" }, el("h2", {}, "Latency per turn"), latency(perf.latency_one_core.per_turn_ms)),
         el("section", { class: "panel" }, el("h2", {}, "Drift per bot version"),
@@ -127,5 +134,9 @@ export function render(container) {
           reliability(s.semantic.ablation_test.reliability_selected_test))
         : el("section", { class: "panel" }, el("p", { class: "empty" }, "No semantic model was trained.")),
     );
+  };
+  api.metrics().then(({ report }) => {
+    latest = report;
+    draw(report);
   }).catch((error) => body.replaceChildren(el("p", { class: "error" }, error.message)));
 }

@@ -1,7 +1,7 @@
 // Policy lab: edit a policy file, validate it, preview its impact on the sample calls, apply it.
 import * as api from "../api.js";
 import { refreshStatus, toast } from "../main.js";
-import { el } from "./casefile.js";
+import { el, pageHead } from "./casefile.js";
 
 const LEVELS = ["PASS", "REVIEW", "BLOCK"];
 
@@ -94,12 +94,13 @@ export function render(container) {
   files.addEventListener("change", () => { editor.value = original[files.value]; syncNumbers(); });
 
   container.append(
-    el("h1", {}, "Policy lab"),
+    pageHead("Policy lab", "Rules are data. Change one, see on 200 sample calls how verdicts would move, " +
+      "then put the new version in force without a restart."),
     el("div", { class: "split" },
       el("section", { class: "panel" },
-        el("div", { class: "row" }, el("label", {}, "File "), files, validate, preview, reset,
-          el("span", { class: "push" }), apply),
-        el("div", { style: "height:12px" }), el("div", { class: "editor" }, numbers, editor)),
+        el("div", { class: "row", "data-tour": "policy-actions" }, el("label", {}, "File "), files, validate,
+          preview, reset, el("span", { class: "push" }), apply),
+        el("div", { class: "spacer" }), el("div", { class: "editor", "data-tour": "policy-editor" }, numbers, editor)),
       el("div", {},
         el("section", { class: "panel" }, el("h2", {}, "Result"), output),
         el("section", { class: "panel" }, el("h2", {}, "Applied versions"), history))),

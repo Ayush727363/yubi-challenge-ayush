@@ -4,6 +4,7 @@ import * as live from "./views/live.js";
 import * as tester from "./views/tester.js";
 import * as policy from "./views/policy.js";
 import * as metricsView from "./views/metrics.js";
+import { maybeStartTour, startTour } from "./tour.js";
 
 const views = { live, tester, policy, metrics: metricsView };
 let cleanup = null;
@@ -41,11 +42,16 @@ function show() {
     if (link.dataset.view === name) link.setAttribute("aria-current", "page");
   });
   const main = document.getElementById("view");
-  main.replaceChildren();
-  cleanup = view.render(main) || null;
-  main.focus();
+  const page = document.createElement("div");
+  page.className = "view";
+  main.replaceChildren(page);
+  cleanup = view.render(page) || null;
+  main.focus({ preventScroll: true });
+  window.scrollTo({ top: 0 });
 }
 
 window.addEventListener("hashchange", show);
+document.getElementById("tour-start").addEventListener("click", startTour);
 refreshStatus();
 show();
+maybeStartTour();

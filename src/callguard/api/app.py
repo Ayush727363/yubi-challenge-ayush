@@ -158,10 +158,16 @@ def create_app(
     def metrics() -> dict[str, Any]:
         """Return the latest report of `make run` and the counters of this server."""
         path = service.reports / "report.json"
+        source = "latest make run"
+        if not path.exists():  # a fresh demo container: show the committed reference run
+            snapshots = sorted(Path("docs/results").glob("report_*.json"))
+            path = snapshots[-1] if snapshots else path
+            source = f"reference run {path.name}"
         report = orjson.loads(path.read_bytes()) if path.exists() else None
         latencies = service.latencies
         return {
             "report": report,
+            "report_source": source if report else None,
             "server": {
                 "audited": sum(service.verdicts.values()),
                 "verdicts": {level.value: service.verdicts[level.value] for level in VerdictLevel},

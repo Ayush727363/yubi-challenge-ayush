@@ -34,9 +34,9 @@ export const previewPolicy = (files) => request("/v1/policies/shadow-diff", json
 export const applyPolicy = (files) => request("/v1/policies/apply", json({ files }));
 
 // Opens the live stream; calls onEvent for each decision and onEnd when the run ends.
-export function stream(calls, speed, onEvent, onEnd) {
+export function stream(calls, speed, language, onEvent, onEnd) {
   const scheme = location.protocol === "https:" ? "wss" : "ws";
-  const socket = new WebSocket(`${scheme}://${location.host}/v1/stream?n=${calls}&speed=${speed}`);
+  const socket = new WebSocket(`${scheme}://${location.host}/v1/stream?n=${calls}&speed=${speed}&lang=${language}`);
   socket.onmessage = (message) => {
     const event = JSON.parse(message.data);
     if (event.done) onEnd(event.summary);

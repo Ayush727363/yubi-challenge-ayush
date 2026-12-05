@@ -32,3 +32,6 @@ htmlcov/
 
 # Training caches
 /training/.cache/
+
+# The challenge brief from Yubi stays local
+/*.pdf
